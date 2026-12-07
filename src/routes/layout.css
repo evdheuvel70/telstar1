@@ -5,7 +5,7 @@
 
 /* shadcn-svelte theme tokens (neutral base colour). */
 :root {
-	--radius: 0.625rem;
+	--radius: 0.5rem; /* medium: rounded-lg = 8px (was 0.625rem / 10px) */
 	--background: oklch(1 0 0);
 	--foreground: oklch(0.145 0 0);
 	--card: oklch(1 0 0);
