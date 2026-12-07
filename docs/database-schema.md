@@ -247,7 +247,8 @@ create table collection_records (
 );
 ```
 
-Example `fields` for a data model version:
+Example `fields` for a data model version (superseded: the built version stores
+`definition` with groups and translatable labels, see [data-models.md](data-models.md)):
 
 ```json
 [

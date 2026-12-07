@@ -11,6 +11,7 @@ Paraglide (English and Dutch), Supabase. Local development runs in Docker contai
 - [Product requirements](docs/requirements.md)
 - [Database schema (first cut)](docs/database-schema.md)
 - [Build plan](docs/build-plan.md)
+- [Data models](docs/data-models.md)
 
 ## What runs where (local development)
 

@@ -8,11 +8,19 @@ export type Database = {
 	public: {
 		Tables: {
 			tenants: {
-				Row: { id: string; name: string; slug: string; created_at: string; updated_at: string };
+				Row: {
+					id: string;
+					name: string;
+					slug: string;
+					settings: Json;
+					created_at: string;
+					updated_at: string;
+				};
 				Insert: {
 					id?: string;
 					name: string;
 					slug: string;
+					settings?: Json;
 					created_at?: string;
 					updated_at?: string;
 				};
@@ -20,6 +28,7 @@ export type Database = {
 					id?: string;
 					name?: string;
 					slug?: string;
+					settings?: Json;
 					created_at?: string;
 					updated_at?: string;
 				};
@@ -85,14 +94,192 @@ export type Database = {
 					}
 				];
 			};
+			folders: {
+				Row: {
+					id: string;
+					tenant_id: string;
+					kind: Database['public']['Enums']['folder_kind'];
+					parent_id: string | null;
+					name: string;
+					created_by: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					id?: string;
+					tenant_id: string;
+					kind: Database['public']['Enums']['folder_kind'];
+					parent_id?: string | null;
+					name: string;
+					created_by?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					id?: string;
+					tenant_id?: string;
+					kind?: Database['public']['Enums']['folder_kind'];
+					parent_id?: string | null;
+					name?: string;
+					created_by?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: 'folders_parent_id_fkey';
+						columns: ['parent_id'];
+						isOneToOne: false;
+						referencedRelation: 'folders';
+						referencedColumns: ['id'];
+					},
+					{
+						foreignKeyName: 'folders_tenant_id_fkey';
+						columns: ['tenant_id'];
+						isOneToOne: false;
+						referencedRelation: 'tenants';
+						referencedColumns: ['id'];
+					}
+				];
+			};
+			data_models: {
+				Row: {
+					id: string;
+					tenant_id: string;
+					folder_id: string | null;
+					name: string;
+					description: string;
+					latest_version_id: string | null;
+					archived: boolean;
+					created_by: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					id?: string;
+					tenant_id: string;
+					folder_id?: string | null;
+					name: string;
+					description?: string;
+					latest_version_id?: string | null;
+					archived?: boolean;
+					created_by?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					id?: string;
+					tenant_id?: string;
+					folder_id?: string | null;
+					name?: string;
+					description?: string;
+					latest_version_id?: string | null;
+					archived?: boolean;
+					created_by?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: 'data_models_folder_id_fkey';
+						columns: ['folder_id'];
+						isOneToOne: false;
+						referencedRelation: 'folders';
+						referencedColumns: ['id'];
+					},
+					{
+						foreignKeyName: 'data_models_latest_version_fkey';
+						columns: ['latest_version_id'];
+						isOneToOne: false;
+						referencedRelation: 'data_model_versions';
+						referencedColumns: ['id'];
+					},
+					{
+						foreignKeyName: 'data_models_tenant_id_fkey';
+						columns: ['tenant_id'];
+						isOneToOne: false;
+						referencedRelation: 'tenants';
+						referencedColumns: ['id'];
+					}
+				];
+			};
+			data_model_versions: {
+				Row: {
+					id: string;
+					tenant_id: string;
+					model_id: string;
+					version_no: number;
+					definition: Json;
+					note: string;
+					created_by: string | null;
+					created_at: string;
+				};
+				Insert: {
+					id?: string;
+					tenant_id: string;
+					model_id: string;
+					version_no: number;
+					definition: Json;
+					note?: string;
+					created_by?: string | null;
+					created_at?: string;
+				};
+				Update: {
+					id?: string;
+					tenant_id?: string;
+					model_id?: string;
+					version_no?: number;
+					definition?: Json;
+					note?: string;
+					created_by?: string | null;
+					created_at?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: 'data_model_versions_model_id_fkey';
+						columns: ['model_id'];
+						isOneToOne: false;
+						referencedRelation: 'data_models';
+						referencedColumns: ['id'];
+					},
+					{
+						foreignKeyName: 'data_model_versions_tenant_id_fkey';
+						columns: ['tenant_id'];
+						isOneToOne: false;
+						referencedRelation: 'tenants';
+						referencedColumns: ['id'];
+					}
+				];
+			};
 		};
 		Views: { [_ in never]: never };
 		Functions: {
 			is_super_admin: { Args: never; Returns: boolean };
 			is_tenant_member: { Args: { p_tenant_id: string }; Returns: boolean };
 			shares_tenant_with: { Args: { p_user_id: string }; Returns: boolean };
+			has_privilege: { Args: { p_tenant_id: string; p_privilege: string }; Returns: boolean };
+			create_data_model: {
+				Args: {
+					p_tenant_id: string;
+					p_name: string;
+					p_description?: string;
+					p_folder_id?: string | null;
+				};
+				Returns: string;
+			};
+			save_data_model_version: {
+				Args: {
+					p_model_id: string;
+					p_definition: Json;
+					p_note: string;
+					p_base_version_no: number;
+				};
+				Returns: Database['public']['Tables']['data_model_versions']['Row'];
+			};
 		};
-		Enums: { [_ in never]: never };
+		Enums: {
+			folder_kind: 'template' | 'snippet' | 'style' | 'media' | 'attachment' | 'data_model';
+		};
 		CompositeTypes: { [_ in never]: never };
 	};
 };
