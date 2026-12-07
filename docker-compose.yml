@@ -1,0 +1,14 @@
+# Extra local services next to the Supabase stack (which the Supabase CLI runs itself).
+# Start with: docker compose up -d
+name: telstar1
+
+services:
+  gotenberg:
+    # HTML/CSS -> PDF rendering with headless Chromium. Used by the rendering step later.
+    image: gotenberg/gotenberg:8
+    restart: unless-stopped
+    ports:
+      - '3001:3000'
+    command:
+      - gotenberg
+      - --api-timeout=60s

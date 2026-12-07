@@ -1,0 +1,176 @@
+<script lang="ts">
+	import { afterNavigate } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import type { Path } from '$app/types';
+	import type { Privilege } from '#lib/auth/privileges.js';
+	import * as Avatar from '#lib/components/ui/avatar/index.js';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
+	import { dashboardItem, visibleSections, type NavItem } from '#lib/navigation.js';
+	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale, locales, setLocale, type Locale } from '#lib/paraglide/runtime.js';
+	import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
+	import Languages from '@lucide/svelte/icons/languages';
+	import LogOut from '@lucide/svelte/icons/log-out';
+	import Rocket from '@lucide/svelte/icons/rocket';
+	import UserRound from '@lucide/svelte/icons/user-round';
+
+	type Props = {
+		profile: { full_name: string; email: string };
+		currentTenant: { name: string } | null;
+		privileges: Privilege[];
+	};
+	let { profile, currentTenant, privileges }: Props = $props();
+
+	const sidebar = Sidebar.useSidebar();
+	// `as Path`: these live in the (app) route group. svelte-check needs the cast, eslint thinks it is not.
+	/* eslint-disable @typescript-eslint/no-unnecessary-type-assertion */
+	const homeHref = resolve('/' as Path);
+	const accountHref = resolve('/account' as Path);
+	/* eslint-enable @typescript-eslint/no-unnecessary-type-assertion */
+	const sections = $derived(visibleSections(privileges));
+	const initials = $derived(
+		(profile.full_name || profile.email)
+			.split(/\s+/)
+			.map((p) => p[0])
+			.slice(0, 2)
+			.join('')
+			.toUpperCase()
+	);
+	const languageNames: Record<Locale, () => string> = { en: m.lang_en, nl: m.lang_nl };
+
+	let logoutForm: HTMLFormElement | undefined = $state();
+
+	afterNavigate(() => sidebar.setOpenMobile(false));
+
+	function isActive(item: NavItem) {
+		const path = page.url.pathname;
+		return item.href === '/'
+			? path === '/'
+			: path === item.href || path.startsWith(`${item.href}/`);
+	}
+</script>
+
+{#snippet navLink(item: NavItem)}
+	<Sidebar.MenuItem>
+		<Sidebar.MenuButton isActive={isActive(item)} tooltipContent={item.label()}>
+			{#snippet child({ props })}
+				<a href={resolve(item.href as Path)} {...props}>
+					<item.icon />
+					<span>{item.label()}</span>
+				</a>
+			{/snippet}
+		</Sidebar.MenuButton>
+	</Sidebar.MenuItem>
+{/snippet}
+
+<Sidebar.Root>
+	<Sidebar.Header>
+		<Sidebar.Menu>
+			<Sidebar.MenuItem>
+				<Sidebar.MenuButton size="lg">
+					{#snippet child({ props })}
+						<a href={homeHref} {...props}>
+							<div
+								class="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground"
+							>
+								<Rocket class="size-4" />
+							</div>
+							<div class="grid flex-1 text-left text-sm leading-tight">
+								<span class="truncate font-semibold">{m.app_name()}</span>
+								<span class="truncate text-xs text-muted-foreground">
+									{currentTenant?.name ?? ''}
+								</span>
+							</div>
+						</a>
+					{/snippet}
+				</Sidebar.MenuButton>
+			</Sidebar.MenuItem>
+		</Sidebar.Menu>
+	</Sidebar.Header>
+
+	<Sidebar.Content>
+		<Sidebar.Group>
+			<Sidebar.Menu>
+				{@render navLink(dashboardItem)}
+			</Sidebar.Menu>
+		</Sidebar.Group>
+		{#each sections as section (section.id)}
+			<Sidebar.Group>
+				<Sidebar.GroupLabel>{section.label()}</Sidebar.GroupLabel>
+				<Sidebar.Menu>
+					{#each section.items as item (item.href)}
+						{@render navLink(item)}
+					{/each}
+				</Sidebar.Menu>
+			</Sidebar.Group>
+		{/each}
+	</Sidebar.Content>
+
+	<Sidebar.Footer>
+		<Sidebar.Menu>
+			<Sidebar.MenuItem>
+				<DropdownMenu.Root>
+					<DropdownMenu.Trigger>
+						{#snippet child({ props })}
+							<Sidebar.MenuButton
+								size="lg"
+								class="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+								{...props}
+							>
+								<Avatar.Root class="size-8 rounded-lg">
+									<Avatar.Fallback class="rounded-lg">{initials}</Avatar.Fallback>
+								</Avatar.Root>
+								<div class="grid flex-1 text-left text-sm leading-tight">
+									<span class="truncate font-medium">{profile.full_name || profile.email}</span>
+									<span class="truncate text-xs text-muted-foreground">{profile.email}</span>
+								</div>
+								<ChevronsUpDown class="ml-auto size-4" />
+							</Sidebar.MenuButton>
+						{/snippet}
+					</DropdownMenu.Trigger>
+					<DropdownMenu.Content
+						class="w-(--bits-dropdown-menu-anchor-width) min-w-56 rounded-lg"
+						side={sidebar.isMobile ? 'bottom' : 'right'}
+						align="end"
+					>
+						<DropdownMenu.Label class="text-xs font-normal text-muted-foreground">
+							{profile.email}
+						</DropdownMenu.Label>
+						<DropdownMenu.Separator />
+						<DropdownMenu.Item>
+							{#snippet child({ props })}
+								<a href={accountHref} {...props}>
+									<UserRound />
+									{m.user_menu_account()}
+								</a>
+							{/snippet}
+						</DropdownMenu.Item>
+						<DropdownMenu.Separator />
+						<DropdownMenu.Label
+							class="flex items-center gap-2 text-xs font-normal text-muted-foreground"
+						>
+							<Languages class="size-3.5" />
+							{m.user_menu_language()}
+						</DropdownMenu.Label>
+						{#each locales as locale (locale)}
+							<DropdownMenu.Item
+								onSelect={() => setLocale(locale)}
+								disabled={locale === getLocale()}
+							>
+								<span class="pl-6">{languageNames[locale]()}</span>
+							</DropdownMenu.Item>
+						{/each}
+						<DropdownMenu.Separator />
+						<DropdownMenu.Item onSelect={() => logoutForm?.requestSubmit()}>
+							<LogOut />
+							{m.logout()}
+						</DropdownMenu.Item>
+					</DropdownMenu.Content>
+				</DropdownMenu.Root>
+				<form method="POST" action="/logout" bind:this={logoutForm} class="hidden"></form>
+			</Sidebar.MenuItem>
+		</Sidebar.Menu>
+	</Sidebar.Footer>
+</Sidebar.Root>
