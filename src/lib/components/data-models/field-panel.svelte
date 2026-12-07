@@ -44,7 +44,8 @@
 		/** Field names (lower case) used by templates. */
 		usedNames: Set<string>;
 		update: (patch: Partial<FieldDefinition>) => void;
-		ondelete: () => void;
+		/** Omitted for a field that is not in the model yet. */
+		ondelete?: () => void;
 	};
 	let { field, groups, defaultLocale, issues, savedName, usedNames, update, ondelete }: Props =
 		$props();
@@ -416,10 +417,13 @@
 		</div>
 	{/if}
 
-	<div class="flex justify-end border-t pt-4">
-		<Button variant="destructive" onclick={ondelete}>
-			<Trash2 />
-			{m.dm_field_delete()}
-		</Button>
-	</div>
+	{#if ondelete}
+		<div class="flex items-center justify-between gap-4 border-t pt-4">
+			<p class="text-xs text-muted-foreground">{m.dm_field_delete_text()}</p>
+			<Button variant="destructive" onclick={ondelete}>
+				<Trash2 />
+				{m.dm_field_delete()}
+			</Button>
+		</div>
+	{/if}
 </div>

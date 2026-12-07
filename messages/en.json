@@ -225,7 +225,7 @@
 	"dm_unnamed_field": "(no name)",
 	"dm_untitled_group": "(untitled group)",
 	"dm_in_use": "In use",
-	"dm_panel_text": "Changes are kept in the editor until you save a new version.",
+	"dm_panel_text": "Save puts your changes in the model. They are stored for good when you save a new version.",
 	"dm_field_name": "Field name",
 	"dm_field_name_hint": "Used in templates as {example}. Letters and digits only, starting with a letter. Must be unique in this model.",
 	"dm_field_label": "Label",
@@ -328,5 +328,14 @@
 	"dm_change_removed": "Removed",
 	"dm_change_changed": "Changed",
 	"dm_position": "Position",
-	"dm_position_moved": "Moved"
+	"dm_position_moved": "Moved",
+	"dm_new_field": "New field",
+	"dm_new_group": "New group",
+	"dm_field_add_button": "Add field",
+	"dm_group_add_button": "Add group",
+	"dm_discard_title": "Discard your changes?",
+	"dm_discard_text": "You changed this panel but did not save. If you close it, these changes are lost.",
+	"dm_keep_editing": "Keep editing",
+	"dm_discard": "Discard changes",
+	"dm_field_delete_text": "Removes the field from the model when you next save a version."
 }

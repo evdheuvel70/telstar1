@@ -225,7 +225,7 @@
 	"dm_unnamed_field": "(geen naam)",
 	"dm_untitled_group": "(groep zonder titel)",
 	"dm_in_use": "In gebruik",
-	"dm_panel_text": "Wijzigingen blijven in de editor totdat je een nieuwe versie opslaat.",
+	"dm_panel_text": "Opslaan zet je wijzigingen in het model. Ze worden definitief bewaard als je een nieuwe versie opslaat.",
 	"dm_field_name": "Veldnaam",
 	"dm_field_name_hint": "Wordt in sjablonen gebruikt als {example}. Alleen letters en cijfers, beginnend met een letter. Moet uniek zijn binnen dit model.",
 	"dm_field_label": "Label",
@@ -328,5 +328,14 @@
 	"dm_change_removed": "Verwijderd",
 	"dm_change_changed": "Gewijzigd",
 	"dm_position": "Positie",
-	"dm_position_moved": "Verplaatst"
+	"dm_position_moved": "Verplaatst",
+	"dm_new_field": "Nieuw veld",
+	"dm_new_group": "Nieuwe groep",
+	"dm_field_add_button": "Veld toevoegen",
+	"dm_group_add_button": "Groep toevoegen",
+	"dm_discard_title": "Wijzigingen weggooien?",
+	"dm_discard_text": "Je hebt in dit paneel iets gewijzigd maar niet opgeslagen. Als je het sluit, gaan deze wijzigingen verloren.",
+	"dm_keep_editing": "Verder bewerken",
+	"dm_discard": "Wijzigingen weggooien",
+	"dm_field_delete_text": "Verwijdert het veld uit het model bij het opslaan van de volgende versie."
 }
