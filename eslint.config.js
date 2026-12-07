@@ -48,7 +48,7 @@ export default defineConfig(
 	{
 		// These build links with appPath() from src/lib/paths.ts, which calls resolve(). The rule
 		// only recognises resolve() written inline.
-		files: ['src/lib/components/folder-tree.svelte', 'src/routes/(app)/management/**'],
+		files: ['src/lib/components/folder-browser/**', 'src/routes/(app)/management/**'],
 		rules: { 'svelte/no-navigation-without-resolve': 'off' }
 	},
 	{

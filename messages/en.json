@@ -337,5 +337,15 @@
 	"dm_discard_text": "You changed this panel but did not save. If you close it, these changes are lost.",
 	"dm_keep_editing": "Keep editing",
 	"dm_discard": "Discard changes",
-	"dm_field_delete_text": "Removes the field from the model when you next save a version."
+	"dm_field_delete_text": "Removes the field from the model when you next save a version.",
+	"dm_field_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} field",
+				"countPlural=other": "{count} fields"
+			}
+		}
+	]
 }
