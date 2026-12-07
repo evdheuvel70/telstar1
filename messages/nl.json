@@ -60,5 +60,273 @@
 	"account_tenants": "Organisaties",
 	"no_tenant_title": "Nog geen organisatie",
 	"no_tenant_text": "Je account is niet gekoppeld aan een organisatie. Vraag een beheerder om je toe te voegen.",
-	"forbidden": "Je hebt geen toegang tot deze pagina."
+	"forbidden": "Je hebt geen toegang tot deze pagina.",
+	"common_actions": "Acties",
+	"common_back": "Terug",
+	"common_cancel": "Annuleren",
+	"common_close": "Sluiten",
+	"common_create": "Aanmaken",
+	"common_delete": "Verwijderen",
+	"common_save": "Opslaan",
+	"common_yes": "Ja",
+	"common_no": "Nee",
+	"common_move_up": "Omhoog",
+	"common_move_down": "Omlaag",
+	"common_error_unexpected": "Er ging iets mis. Probeer het opnieuw.",
+	"folder_new": "Nieuwe map",
+	"folder_new_text": "De map wordt aangemaakt in {parent}.",
+	"folder_name": "Mapnaam",
+	"folder_label": "Map",
+	"folder_parent": "Bovenliggende map",
+	"folder_edit": "Map bewerken",
+	"folder_move": "Verplaatsen",
+	"folder_delete_text": "Alleen lege mappen kunnen worden verwijderd.",
+	"folder_tree_label": "Mappen",
+	"folder_breadcrumb_label": "Huidige map",
+	"folder_item_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} item",
+				"countPlural=other": "{count} items"
+			}
+		}
+	],
+	"folder_error_name_missing": "Vul een mapnaam in.",
+	"folder_error_name_taken": "Hier bestaat al een map met deze naam.",
+	"folder_error_not_empty": "Deze map is niet leeg. Verplaats of verwijder eerst de inhoud.",
+	"folder_error_invalid_parent": "Een map kan niet in zichzelf of in een van zijn submappen worden geplaatst.",
+	"dm_intro": "Een datamodel bevat de velden die een sjabloon kan gebruiken: ontvangervelden uit een gegevensbron (een waarde per ontvanger) en velden die de gebruiker invult bij het maken van een communicatie (een waarde per communicatie).",
+	"dm_root_folder": "Alle datamodellen",
+	"dm_new": "Nieuw datamodel",
+	"dm_new_text": "Na het aanmaken kun je velden toevoegen.",
+	"dm_field_model_name": "Naam",
+	"dm_field_description": "Omschrijving",
+	"dm_search_placeholder": "Zoek datamodellen",
+	"dm_search_empty": "Geen datamodellen gevonden.",
+	"dm_folder_empty": "Deze map is leeg.",
+	"dm_col_name": "Naam",
+	"dm_col_folder": "Map",
+	"dm_col_fields": "Velden",
+	"dm_col_version": "Versie",
+	"dm_col_templates": "Gebruikt door",
+	"dm_col_saved": "Opgeslagen",
+	"dm_col_order": "Volgorde",
+	"dm_col_required": "Verplicht",
+	"dm_used_by_templates": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} sjabloon",
+				"countPlural=other": "{count} sjablonen"
+			}
+		}
+	],
+	"dm_not_used": "Nog niet gebruikt",
+	"dm_error_name_missing": "Vul een naam in.",
+	"dm_error_name_taken": "Er bestaat al een datamodel met deze naam.",
+	"dm_error_conflict": "Iemand anders heeft dit datamodel intussen opgeslagen. Laad de pagina opnieuw om de wijzigingen te zien; jouw niet-opgeslagen wijzigingen gaan dan verloren.",
+	"dm_error_invalid": "Het datamodel bevat fouten. Herstel deze en probeer het opnieuw.",
+	"dm_error_in_use": "Dit wordt gebruikt door een of meer sjablonen.",
+	"dm_details": "Details",
+	"dm_details_text": "Naam, omschrijving en map. Wijzigen maakt geen nieuwe versie aan.",
+	"dm_history": "Versiegeschiedenis",
+	"dm_history_hint": "Versies worden nooit gewijzigd of verwijderd. Terugzetten slaat de oude inhoud op als nieuwe versie.",
+	"dm_sample_csv": "Voorbeeld-CSV",
+	"dm_sample_csv_hint": "Ontvangervelden van de opgeslagen versie, met twee voorbeeldregels.",
+	"dm_sample_csv_saved_only": "Je hebt niet-opgeslagen wijzigingen. De download gebruikt de laatst opgeslagen versie.",
+	"dm_sample_csv_comma": "Gescheiden door komma's",
+	"dm_sample_csv_semicolon": "Gescheiden door puntkomma's (Nederlandse Excel)",
+	"dm_save_version": "Versie opslaan",
+	"dm_save_title": "Opslaan als versie {version}",
+	"dm_save_text": "Opslaan maakt een nieuwe versie aan. Eerdere versies blijven beschikbaar in de geschiedenis.",
+	"dm_save_blocked": "Herstel deze problemen voordat je opslaat:",
+	"dm_saved_message": "Opgeslagen als versie {version}.",
+	"dm_saved_by": "Versie opgeslagen {date} door {name}",
+	"dm_unsaved": "Niet opgeslagen",
+	"dm_unsaved_confirm": "Je hebt niet-opgeslagen wijzigingen. Pagina verlaten en wijzigingen kwijtraken?",
+	"dm_change_note": "Toelichting",
+	"dm_change_note_placeholder": "Optioneel: wat is er gewijzigd en waarom",
+	"dm_changes_added": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} veld toegevoegd",
+				"countPlural=other": "{count} velden toegevoegd"
+			}
+		}
+	],
+	"dm_changes_removed": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} veld verwijderd",
+				"countPlural=other": "{count} velden verwijderd"
+			}
+		}
+	],
+	"dm_changes_changed": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} veld gewijzigd",
+				"countPlural=other": "{count} velden gewijzigd"
+			}
+		}
+	],
+	"dm_changes_groups": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} groepswijziging",
+				"countPlural=other": "{count} groepswijzigingen"
+			}
+		}
+	],
+	"dm_dropped_used_warning": "Sjablonen gebruiken deze velden, die in deze versie verwijderd of hernoemd zijn: {names}. Die sjablonen tonen lege waarden totdat ze zijn aangepast.",
+	"dm_dropped_used_confirm": "Ik begrijp het, toch opslaan",
+	"dm_tab_fields": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Velden ({count})",
+				"countPlural=other": "Velden ({count})"
+			}
+		}
+	],
+	"dm_tab_preview": "Formuliervoorbeeld",
+	"dm_issue_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} probleem",
+				"countPlural=other": "{count} problemen"
+			}
+		}
+	],
+	"dm_add_field": "Veld toevoegen",
+	"dm_add_group": "Groep toevoegen",
+	"dm_add_field_to_group": "Veld aan deze groep toevoegen",
+	"dm_edit_group": "Groep bewerken",
+	"dm_move_group_up": "Groep omhoog",
+	"dm_move_group_down": "Groep omlaag",
+	"dm_groups_hint": "Groepen worden als aparte blokken getoond in het formulier voor een nieuwe communicatie.",
+	"dm_no_fields": "Nog geen velden. Voeg een veld toe om te beginnen.",
+	"dm_group_empty": "Nog geen velden in deze groep.",
+	"dm_ungrouped": "Niet in een groep",
+	"dm_unnamed_field": "(geen naam)",
+	"dm_untitled_group": "(groep zonder titel)",
+	"dm_in_use": "In gebruik",
+	"dm_panel_text": "Wijzigingen blijven in de editor totdat je een nieuwe versie opslaat.",
+	"dm_field_name": "Veldnaam",
+	"dm_field_name_hint": "Wordt in sjablonen gebruikt als {example}. Alleen letters en cijfers, beginnend met een letter. Moet uniek zijn binnen dit model.",
+	"dm_field_label": "Label",
+	"dm_field_label_hint": "Wordt aan gebruikers getoond. Lege vertalingen vallen terug op de standaardtaal van de organisatie.",
+	"dm_translation_fallback_hint": "Leeg: gebruikt de standaardtaal",
+	"dm_field_type": "Type",
+	"dm_field_group": "Groep",
+	"dm_no_group": "Geen groep",
+	"dm_field_source": "Bron",
+	"dm_source_data": "Ontvangergegevens",
+	"dm_source_data_hint": "Een waarde per ontvanger, uit een gegevensverzameling, CSV of koppeling.",
+	"dm_source_userinput": "Ingevuld door gebruiker",
+	"dm_source_userinput_hint": "Wordt eenmalig per communicatie ingevuld in het formulier.",
+	"dm_field_required": "Verplicht",
+	"dm_field_delete": "Veld verwijderen",
+	"dm_rename_used_warning": "Sjablonen gebruiken dit veld als \"{name}\". Na hernoemen tonen die sjablonen een lege waarde totdat ze zijn aangepast.",
+	"dm_type_text": "Tekst",
+	"dm_type_number": "Getal",
+	"dm_type_date": "Datum",
+	"dm_type_boolean": "Ja/nee",
+	"dm_type_email": "E-mailadres",
+	"dm_type_list": "Keuzelijst",
+	"dm_options": "Waarden",
+	"dm_options_hint": "De waarde wordt gebruikt in gegevens en sjablonen; het label wordt aan gebruikers getoond.",
+	"dm_option_value": "Waarde",
+	"dm_option_label": "Label",
+	"dm_option_add": "Waarde toevoegen",
+	"dm_form_options": "Formulieropties",
+	"dm_form_options_hint": "Hoe dit veld in het formulier voor een nieuwe communicatie verschijnt.",
+	"dm_input_type": "Invoertype",
+	"dm_input_plain": "Eén regel tekst",
+	"dm_input_multiline": "Meerdere regels tekst",
+	"dm_input_richtext": "Opgemaakte tekst",
+	"dm_input_number": "Getal",
+	"dm_input_date": "Datumkiezer",
+	"dm_input_checkbox": "Selectievakje",
+	"dm_input_email": "E-mailadres",
+	"dm_input_select": "Keuzelijst",
+	"dm_input_radio": "Keuzerondjes",
+	"dm_help_text": "Helptekst",
+	"dm_default_value": "Standaardwaarde",
+	"dm_default_none": "Geen standaardwaarde",
+	"dm_default_date_hint": "Gebruik JJJJ-MM-DD, of \"today\" voor de datum waarop de communicatie wordt gemaakt.",
+	"dm_validation": "Validatie",
+	"dm_validation_min_length": "Minimale lengte",
+	"dm_validation_max_length": "Maximale lengte",
+	"dm_validation_min": "Minimum",
+	"dm_validation_max": "Maximum",
+	"dm_validation_pattern": "Patroon (reguliere expressie)",
+	"dm_validation_pattern_message": "Melding als het patroon niet klopt",
+	"dm_group_title": "Groepstitel",
+	"dm_group_description": "Omschrijving",
+	"dm_group_panel_text": "Wordt getoond als kop van een blok velden in het formulier voor een nieuwe communicatie.",
+	"dm_group_delete": "Groep verwijderen",
+	"dm_group_delete_text": "De velden in deze groep blijven bestaan en worden uit de groep gehaald.",
+	"dm_delete_used_title": "Een veld verwijderen dat in gebruik is?",
+	"dm_delete_used_text": "Sjablonen gebruiken \"{name}\". Na opslaan tonen die sjablonen een lege waarde totdat ze zijn aangepast.",
+	"dm_delete": "Datamodel verwijderen",
+	"dm_delete_title": "\"{name}\" verwijderen?",
+	"dm_delete_text": "Het datamodel en alle versies worden verwijderd. Dit kan niet ongedaan worden gemaakt.",
+	"dm_delete_in_use": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} sjabloon gebruikt dit datamodel, daarom kan het niet worden verwijderd.",
+				"countPlural=other": "{count} sjablonen gebruiken dit datamodel, daarom kan het niet worden verwijderd."
+			}
+		}
+	],
+	"dm_preview_title": "Formuliervoorbeeld",
+	"dm_preview_text": "De velden die een gebruiker invult bij het maken van een communicatie, zoals de gebruiker ze ziet. Inclusief niet-opgeslagen wijzigingen.",
+	"dm_preview_empty": "Dit model heeft geen velden die gebruikers invullen.",
+	"dm_preview_richtext": "Hier komt een editor voor opgemaakte tekst.",
+	"dm_issue_name_missing": "Veldnaam ontbreekt.",
+	"dm_issue_name_invalid": "\"{name}\" is geen geldige veldnaam: gebruik letters en cijfers, beginnend met een letter.",
+	"dm_issue_name_duplicate": "De naam \"{name}\" komt vaker voor.",
+	"dm_issue_label_missing": "Label ontbreekt.",
+	"dm_issue_options_missing": "Voeg minstens één waarde toe.",
+	"dm_issue_option_value_missing": "Elke waarde heeft een code nodig.",
+	"dm_issue_option_value_duplicate": "De waarde \"{value}\" komt vaker voor.",
+	"dm_issue_group_title_missing": "Groepstitel ontbreekt.",
+	"dm_issue_pattern_invalid": "Het patroon is geen geldige reguliere expressie.",
+	"dm_issue_range_invalid": "Het minimum is groter dan het maximum.",
+	"dm_issue_default_invalid": "De standaardwaarde past niet bij het veldtype.",
+	"dm_latest": "nieuwste",
+	"dm_restore": "Terugzetten",
+	"dm_compare_title": "Versies vergelijken",
+	"dm_compare_from": "Van",
+	"dm_compare_to": "Naar",
+	"dm_compare_button": "Vergelijken",
+	"dm_compare_selected": "Vergelijk v{from} met v{to}",
+	"dm_compare_previous": "Wijzigingen",
+	"dm_compare_same": "Deze versies hebben dezelfde velden en groepen.",
+	"dm_compare_groups": "Groepen",
+	"dm_compare_fields": "Velden",
+	"dm_compare_change": "Wijziging",
+	"dm_compare_property": "Eigenschap",
+	"dm_change_added": "Toegevoegd",
+	"dm_change_removed": "Verwijderd",
+	"dm_change_changed": "Gewijzigd",
+	"dm_position": "Positie",
+	"dm_position_moved": "Verplaatst"
 }

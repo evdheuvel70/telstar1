@@ -60,5 +60,273 @@
 	"account_tenants": "Organisations",
 	"no_tenant_title": "No organisation yet",
 	"no_tenant_text": "Your account is not linked to an organisation. Ask an administrator to add you.",
-	"forbidden": "You do not have access to this page."
+	"forbidden": "You do not have access to this page.",
+	"common_actions": "Actions",
+	"common_back": "Back",
+	"common_cancel": "Cancel",
+	"common_close": "Close",
+	"common_create": "Create",
+	"common_delete": "Delete",
+	"common_save": "Save",
+	"common_yes": "Yes",
+	"common_no": "No",
+	"common_move_up": "Move up",
+	"common_move_down": "Move down",
+	"common_error_unexpected": "Something went wrong. Please try again.",
+	"folder_new": "New folder",
+	"folder_new_text": "The folder is created in {parent}.",
+	"folder_name": "Folder name",
+	"folder_label": "Folder",
+	"folder_parent": "Parent folder",
+	"folder_edit": "Edit folder",
+	"folder_move": "Move",
+	"folder_delete_text": "Only empty folders can be deleted.",
+	"folder_tree_label": "Folders",
+	"folder_breadcrumb_label": "Current folder",
+	"folder_item_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} item",
+				"countPlural=other": "{count} items"
+			}
+		}
+	],
+	"folder_error_name_missing": "Enter a folder name.",
+	"folder_error_name_taken": "A folder with this name already exists here.",
+	"folder_error_not_empty": "This folder is not empty. Move or delete what is in it first.",
+	"folder_error_invalid_parent": "A folder cannot be moved into itself or one of its subfolders.",
+	"dm_intro": "A data model lists the fields a template can use: recipient fields that come from a data source (one value per recipient) and fields the user fills in when creating a communication (one value per communication).",
+	"dm_root_folder": "All data models",
+	"dm_new": "New data model",
+	"dm_new_text": "You can add fields after creating the model.",
+	"dm_field_model_name": "Name",
+	"dm_field_description": "Description",
+	"dm_search_placeholder": "Search data models",
+	"dm_search_empty": "No data models match your search.",
+	"dm_folder_empty": "This folder is empty.",
+	"dm_col_name": "Name",
+	"dm_col_folder": "Folder",
+	"dm_col_fields": "Fields",
+	"dm_col_version": "Version",
+	"dm_col_templates": "Used by",
+	"dm_col_saved": "Saved",
+	"dm_col_order": "Order",
+	"dm_col_required": "Required",
+	"dm_used_by_templates": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} template",
+				"countPlural=other": "{count} templates"
+			}
+		}
+	],
+	"dm_not_used": "Not used yet",
+	"dm_error_name_missing": "Enter a name.",
+	"dm_error_name_taken": "A data model with this name already exists.",
+	"dm_error_conflict": "Someone else saved this data model in the meantime. Reload the page to see their changes; your unsaved changes will be lost.",
+	"dm_error_invalid": "The data model contains errors. Fix them and try again.",
+	"dm_error_in_use": "This is used by one or more templates.",
+	"dm_details": "Details",
+	"dm_details_text": "Name, description and folder. Changing these does not create a new version.",
+	"dm_history": "Version history",
+	"dm_history_hint": "Versions are never changed or deleted. Restoring saves the old contents as a new version.",
+	"dm_sample_csv": "Sample CSV",
+	"dm_sample_csv_hint": "Recipient fields of the saved version, with two example rows.",
+	"dm_sample_csv_saved_only": "You have unsaved changes. The download uses the last saved version.",
+	"dm_sample_csv_comma": "Comma separated",
+	"dm_sample_csv_semicolon": "Semicolon separated (Dutch Excel)",
+	"dm_save_version": "Save version",
+	"dm_save_title": "Save as version {version}",
+	"dm_save_text": "Saving creates a new version. Earlier versions stay available in the history.",
+	"dm_save_blocked": "Fix these problems before saving:",
+	"dm_saved_message": "Saved as version {version}.",
+	"dm_saved_by": "Version saved {date} by {name}",
+	"dm_unsaved": "Unsaved changes",
+	"dm_unsaved_confirm": "You have unsaved changes. Leave this page and lose them?",
+	"dm_change_note": "Change note",
+	"dm_change_note_placeholder": "Optional: what changed and why",
+	"dm_changes_added": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} field added",
+				"countPlural=other": "{count} fields added"
+			}
+		}
+	],
+	"dm_changes_removed": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} field removed",
+				"countPlural=other": "{count} fields removed"
+			}
+		}
+	],
+	"dm_changes_changed": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} field changed",
+				"countPlural=other": "{count} fields changed"
+			}
+		}
+	],
+	"dm_changes_groups": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} group change",
+				"countPlural=other": "{count} group changes"
+			}
+		}
+	],
+	"dm_dropped_used_warning": "Templates use these fields, which this version removes or renames: {names}. Those templates will show empty values until they are updated.",
+	"dm_dropped_used_confirm": "I understand, save anyway",
+	"dm_tab_fields": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Fields ({count})",
+				"countPlural=other": "Fields ({count})"
+			}
+		}
+	],
+	"dm_tab_preview": "Form preview",
+	"dm_issue_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} problem",
+				"countPlural=other": "{count} problems"
+			}
+		}
+	],
+	"dm_add_field": "Add field",
+	"dm_add_group": "Add group",
+	"dm_add_field_to_group": "Add field to this group",
+	"dm_edit_group": "Edit group",
+	"dm_move_group_up": "Move group up",
+	"dm_move_group_down": "Move group down",
+	"dm_groups_hint": "Groups are shown as separate blocks in the new-communication form.",
+	"dm_no_fields": "No fields yet. Add a field to get started.",
+	"dm_group_empty": "No fields in this group yet.",
+	"dm_ungrouped": "Not in a group",
+	"dm_unnamed_field": "(no name)",
+	"dm_untitled_group": "(untitled group)",
+	"dm_in_use": "In use",
+	"dm_panel_text": "Changes are kept in the editor until you save a new version.",
+	"dm_field_name": "Field name",
+	"dm_field_name_hint": "Used in templates as {example}. Letters and digits only, starting with a letter. Must be unique in this model.",
+	"dm_field_label": "Label",
+	"dm_field_label_hint": "Shown to users. Empty translations fall back to the organisation's default language.",
+	"dm_translation_fallback_hint": "Empty: uses the default language",
+	"dm_field_type": "Type",
+	"dm_field_group": "Group",
+	"dm_no_group": "No group",
+	"dm_field_source": "Source",
+	"dm_source_data": "Recipient data",
+	"dm_source_data_hint": "One value per recipient, from a data collection, CSV or integration.",
+	"dm_source_userinput": "Filled in by user",
+	"dm_source_userinput_hint": "Filled in once per communication in the new-communication form.",
+	"dm_field_required": "Required",
+	"dm_field_delete": "Delete field",
+	"dm_rename_used_warning": "Templates use this field as \"{name}\". Renaming it means those templates show an empty value until they are updated.",
+	"dm_type_text": "Text",
+	"dm_type_number": "Number",
+	"dm_type_date": "Date",
+	"dm_type_boolean": "Yes/no",
+	"dm_type_email": "Email address",
+	"dm_type_list": "List of values",
+	"dm_options": "Values",
+	"dm_options_hint": "The stored value is used in data and templates; the label is shown to users.",
+	"dm_option_value": "Value",
+	"dm_option_label": "Label",
+	"dm_option_add": "Add value",
+	"dm_form_options": "Form options",
+	"dm_form_options_hint": "How this field appears in the new-communication form.",
+	"dm_input_type": "Input type",
+	"dm_input_plain": "Single line of text",
+	"dm_input_multiline": "Multiple lines of text",
+	"dm_input_richtext": "Rich text (formatting)",
+	"dm_input_number": "Number",
+	"dm_input_date": "Date picker",
+	"dm_input_checkbox": "Checkbox",
+	"dm_input_email": "Email address",
+	"dm_input_select": "Drop-down list",
+	"dm_input_radio": "Radio buttons",
+	"dm_help_text": "Help text",
+	"dm_default_value": "Default value",
+	"dm_default_none": "No default",
+	"dm_default_date_hint": "Use YYYY-MM-DD, or \"today\" for the date the communication is created.",
+	"dm_validation": "Validation",
+	"dm_validation_min_length": "Minimum length",
+	"dm_validation_max_length": "Maximum length",
+	"dm_validation_min": "Minimum",
+	"dm_validation_max": "Maximum",
+	"dm_validation_pattern": "Pattern (regular expression)",
+	"dm_validation_pattern_message": "Message when the pattern does not match",
+	"dm_group_title": "Group title",
+	"dm_group_description": "Description",
+	"dm_group_panel_text": "Shown as the heading of a block of fields in the new-communication form.",
+	"dm_group_delete": "Delete group",
+	"dm_group_delete_text": "The fields in this group are kept and moved out of the group.",
+	"dm_delete_used_title": "Delete a field that is in use?",
+	"dm_delete_used_text": "Templates use \"{name}\". After saving, those templates show an empty value until they are updated.",
+	"dm_delete": "Delete data model",
+	"dm_delete_title": "Delete \"{name}\"?",
+	"dm_delete_text": "The data model and all its versions are deleted. This cannot be undone.",
+	"dm_delete_in_use": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} template uses this data model, so it cannot be deleted.",
+				"countPlural=other": "{count} templates use this data model, so it cannot be deleted."
+			}
+		}
+	],
+	"dm_preview_title": "Form preview",
+	"dm_preview_text": "The fields a user fills in when creating a communication, as they will see them. Includes unsaved changes.",
+	"dm_preview_empty": "This model has no fields that users fill in.",
+	"dm_preview_richtext": "A rich-text editor will appear here.",
+	"dm_issue_name_missing": "Field name is missing.",
+	"dm_issue_name_invalid": "\"{name}\" is not a valid field name: use letters and digits, starting with a letter.",
+	"dm_issue_name_duplicate": "The name \"{name}\" is used more than once.",
+	"dm_issue_label_missing": "Label is missing.",
+	"dm_issue_options_missing": "Add at least one value.",
+	"dm_issue_option_value_missing": "Every value needs a value code.",
+	"dm_issue_option_value_duplicate": "The value \"{value}\" is used more than once.",
+	"dm_issue_group_title_missing": "Group title is missing.",
+	"dm_issue_pattern_invalid": "The pattern is not a valid regular expression.",
+	"dm_issue_range_invalid": "The minimum is larger than the maximum.",
+	"dm_issue_default_invalid": "The default value does not fit the field type.",
+	"dm_latest": "latest",
+	"dm_restore": "Restore",
+	"dm_compare_title": "Compare versions",
+	"dm_compare_from": "From",
+	"dm_compare_to": "To",
+	"dm_compare_button": "Compare",
+	"dm_compare_selected": "Compare v{from} with v{to}",
+	"dm_compare_previous": "Changes",
+	"dm_compare_same": "These versions have the same fields and groups.",
+	"dm_compare_groups": "Groups",
+	"dm_compare_fields": "Fields",
+	"dm_compare_change": "Change",
+	"dm_compare_property": "Property",
+	"dm_change_added": "Added",
+	"dm_change_removed": "Removed",
+	"dm_change_changed": "Changed",
+	"dm_position": "Position",
+	"dm_position_moved": "Moved"
 }
