@@ -104,10 +104,40 @@
 
 	// ------------------------------------------------------------------- fields
 
-	let selectedFieldId: string | null = $state(null);
-	let selectedGroupId: string | null = $state(null);
-	const selectedField = $derived(def.fields.find((f) => f.id === selectedFieldId) ?? null);
-	const selectedGroup = $derived(def.groups.find((g) => g.id === selectedGroupId) ?? null);
+	// The side panels edit a copy (draft). Save puts it into the editor, Cancel throws it away.
+	// Nothing is stored until "Save version".
+	let fieldDraft: FieldDefinition | null = $state(null);
+	let fieldDraftIsNew = $state(false);
+	let groupDraft: GroupDefinition | null = $state(null);
+	let groupDraftIsNew = $state(false);
+	/** Set when the user tries to close a panel that has unsaved changes. */
+	let discardPrompt: 'field' | 'group' | null = $state(null);
+
+	const draftJson = (x: unknown) => JSON.stringify(x);
+	const fieldDraftChanged = $derived(
+		fieldDraft !== null &&
+			(fieldDraftIsNew ||
+				draftJson(fieldDraft) !== draftJson(def.fields.find((f) => f.id === fieldDraft?.id)))
+	);
+	const groupDraftChanged = $derived(
+		groupDraft !== null &&
+			(groupDraftIsNew ||
+				draftJson(groupDraft) !== draftJson(def.groups.find((g) => g.id === groupDraft?.id)))
+	);
+	/** Issues for the draft, checked as if it were already part of the model. */
+	const fieldDraftIssues = $derived.by(() => {
+		const draft = fieldDraft;
+		if (!draft) return [];
+		const fields = fieldDraftIsNew
+			? [...def.fields, draft]
+			: def.fields.map((f) => (f.id === draft.id ? draft : f));
+		return validateDefinition({ ...def, fields }, data.defaultLocale).filter(
+			(i) => i.targetId === draft.id
+		);
+	});
+	const groupDraftIssues = $derived(
+		groupDraft ? validateDefinition({ groups: [groupDraft], fields: [] }, data.defaultLocale) : []
+	);
 
 	/** camelCase field name from a label, e.g. "Date of birth" -> "dateOfBirth". */
 	function nameFromLabel(label: string): string {
@@ -123,22 +153,27 @@
 		return name.slice(0, 64);
 	}
 
+	function openField(id: string) {
+		const f = def.fields.find((x) => x.id === id);
+		if (!f) return;
+		fieldDraft = clone({ groups: [], fields: [f] }).fields[0];
+		fieldDraftIsNew = false;
+	}
+
 	function addField(groupId: string | null = null) {
 		const f = newField();
 		f.groupId = groupId;
-		def.fields.push(f);
-		def = sortFields(def);
-		selectedFieldId = f.id;
+		fieldDraft = f;
+		fieldDraftIsNew = true;
 	}
 
-	function updateField(id: string, patch: Partial<FieldDefinition>) {
-		const i = def.fields.findIndex((f) => f.id === id);
-		if (i < 0) return;
-		const before = def.fields[i];
+	function updateDraftField(patch: Partial<FieldDefinition>) {
+		if (!fieldDraft) return;
+		const before = fieldDraft;
 		const next = normaliseField({ ...before, ...patch });
 
 		// New fields get a name from their label until the name is edited by hand.
-		if (patch.label && !savedNames.has(id)) {
+		if (patch.label && !savedNames.has(before.id)) {
 			const oldAuto = nameFromLabel(
 				translate(before.label, data.defaultLocale, data.defaultLocale)
 			);
@@ -146,15 +181,34 @@
 				next.name = nameFromLabel(translate(next.label, data.defaultLocale, data.defaultLocale));
 			}
 		}
+		fieldDraft = next;
+	}
 
-		if (patch.groupId !== undefined && patch.groupId !== before.groupId) {
-			// Move to the end of the new group.
+	function saveFieldDraft() {
+		const draft = fieldDraft;
+		if (!draft || fieldDraftIssues.length) return;
+		const i = def.fields.findIndex((f) => f.id === draft.id);
+		if (i < 0) {
+			def.fields.push(draft);
+			def = sortFields(def);
+		} else if (def.fields[i].groupId !== draft.groupId) {
+			// Moved to another group: put it at the end of that group.
 			def.fields.splice(i, 1);
-			def.fields.push(next);
+			def.fields.push(draft);
 			def = sortFields(def);
 		} else {
-			def.fields[i] = next;
+			def.fields[i] = draft;
 		}
+		fieldDraft = null;
+	}
+
+	function closeFieldPanel(force = false) {
+		if (!force && fieldDraftChanged) {
+			discardPrompt = 'field';
+			return;
+		}
+		fieldDraft = null;
+		discardPrompt = null;
 	}
 
 	function moveField(id: string, delta: -1 | 1) {
@@ -171,27 +225,50 @@
 	let pendingDelete: FieldDefinition | null = $state(null);
 
 	function requestDeleteField(f: FieldDefinition) {
+		if (fieldDraftIsNew) {
+			fieldDraft = null; // Never added, so nothing to delete.
+			return;
+		}
 		if (isUsed(f)) pendingDelete = f;
 		else deleteField(f.id);
 	}
 
 	function deleteField(id: string) {
 		def.fields = def.fields.filter((f) => f.id !== id);
-		if (selectedFieldId === id) selectedFieldId = null;
+		if (fieldDraft?.id === id) fieldDraft = null;
 		pendingDelete = null;
 	}
 
 	// ------------------------------------------------------------------- groups
 
-	function addGroup() {
-		const g: GroupDefinition = { id: newId('grp'), title: {} };
-		def.groups.push(g);
-		selectedGroupId = g.id;
+	function openGroup(id: string) {
+		const g = def.groups.find((x) => x.id === id);
+		if (!g) return;
+		groupDraft = clone({ groups: [g], fields: [] }).groups[0];
+		groupDraftIsNew = false;
 	}
 
-	function updateGroup(id: string, patch: Partial<GroupDefinition>) {
-		const i = def.groups.findIndex((g) => g.id === id);
-		if (i >= 0) def.groups[i] = { ...def.groups[i], ...patch };
+	function addGroup() {
+		groupDraft = { id: newId('grp'), title: {} };
+		groupDraftIsNew = true;
+	}
+
+	function saveGroupDraft() {
+		const draft = groupDraft;
+		if (!draft || groupDraftIssues.length) return;
+		const i = def.groups.findIndex((g) => g.id === draft.id);
+		if (i < 0) def.groups.push(draft);
+		else def.groups[i] = draft;
+		groupDraft = null;
+	}
+
+	function closeGroupPanel(force = false) {
+		if (!force && groupDraftChanged) {
+			discardPrompt = 'group';
+			return;
+		}
+		groupDraft = null;
+		discardPrompt = null;
 	}
 
 	function moveGroup(id: string, delta: -1 | 1) {
@@ -206,7 +283,7 @@
 		def.groups = def.groups.filter((g) => g.id !== id);
 		def.fields = def.fields.map((f) => (f.groupId === id ? { ...f, groupId: null } : f));
 		def = sortFields(def);
-		selectedGroupId = null;
+		groupDraft = null;
 	}
 
 	// ------------------------------------------------------------------- saving
@@ -411,11 +488,7 @@
 									</div>
 								</Table.Cell>
 								<Table.Cell colspan={5} class="whitespace-normal">
-									<button
-										type="button"
-										class="text-left"
-										onclick={() => (selectedGroupId = group.id)}
-									>
+									<button type="button" class="text-left" onclick={() => openGroup(group.id)}>
 										<span class="font-semibold">{t(group.title) || m.dm_untitled_group()}</span>
 										{#if t(group.description)}
 											<span class="ml-2 text-xs text-muted-foreground">{t(group.description)}</span>
@@ -443,7 +516,7 @@
 											size="icon"
 											class="size-7"
 											aria-label={m.dm_edit_group()}
-											onclick={() => (selectedGroupId = group.id)}
+											onclick={() => openGroup(group.id)}
 										>
 											<Pencil />
 										</Button>
@@ -467,8 +540,8 @@
 						{#each section.fields as field, i (field.id)}
 							{@const fieldIssues = issuesFor(field.id)}
 							<Table.Row
-								class={cn('cursor-pointer', selectedFieldId === field.id && 'bg-accent')}
-								onclick={() => (selectedFieldId = field.id)}
+								class={cn('cursor-pointer', fieldDraft?.id === field.id && 'bg-accent')}
+								onclick={() => openField(field.id)}
 							>
 								<Table.Cell class="pl-4" onclick={(e: MouseEvent) => e.stopPropagation()}>
 									<div class="flex">
@@ -498,7 +571,7 @@
 									<button
 										type="button"
 										class="text-left hover:underline"
-										onclick={() => (selectedFieldId = field.id)}
+										onclick={() => openField(field.id)}
 									>
 										{field.name || m.dm_unnamed_field()}
 									</button>
@@ -560,76 +633,145 @@
 	</Tabs.Content>
 </Tabs.Root>
 
-<!-- Field side panel -->
+<!-- Field side panel: edits a draft; Save puts it into the editor -->
 <Sheet.Root
-	open={selectedField !== null}
-	onOpenChange={(open) => {
-		if (!open) selectedFieldId = null;
-	}}
+	bind:open={
+		() => fieldDraft !== null,
+		(open) => {
+			if (!open) closeFieldPanel();
+		}
+	}
 >
-	<Sheet.Content class="w-full overflow-y-auto sm:max-w-xl">
-		{#if selectedField}
-			<Sheet.Header>
-				<Sheet.Title class="font-mono">{selectedField.name || m.dm_unnamed_field()}</Sheet.Title>
+	<Sheet.Content class="w-full gap-0 sm:max-w-xl">
+		{#if fieldDraft}
+			{@const draft = fieldDraft}
+			<Sheet.Header class="border-b">
+				<Sheet.Title class="font-mono">
+					{fieldDraftIsNew ? m.dm_new_field() : draft.name || m.dm_unnamed_field()}
+				</Sheet.Title>
 				<Sheet.Description>{m.dm_panel_text()}</Sheet.Description>
 			</Sheet.Header>
-			<FieldPanel
-				field={selectedField}
-				groups={def.groups}
-				defaultLocale={data.defaultLocale}
-				issues={issuesFor(selectedField.id)}
-				savedName={savedNames.get(selectedField.id)}
-				{usedNames}
-				update={(patch: Partial<FieldDefinition>) =>
-					selectedField && updateField(selectedField.id, patch)}
-				ondelete={() => selectedField && requestDeleteField(selectedField)}
-			/>
+			<form
+				class="flex min-h-0 flex-1 flex-col"
+				onsubmit={(e) => {
+					e.preventDefault();
+					saveFieldDraft();
+				}}
+			>
+				<div class="flex-1 overflow-y-auto pt-4">
+					<FieldPanel
+						field={draft}
+						groups={def.groups}
+						defaultLocale={data.defaultLocale}
+						issues={fieldDraftIssues}
+						savedName={savedNames.get(draft.id)}
+						{usedNames}
+						update={updateDraftField}
+						ondelete={fieldDraftIsNew ? undefined : () => requestDeleteField(draft)}
+					/>
+				</div>
+				<Sheet.Footer class="flex-row justify-end border-t bg-background">
+					<Button variant="outline" onclick={() => closeFieldPanel()}>{m.common_cancel()}</Button>
+					<Button type="submit" disabled={!fieldDraftChanged || fieldDraftIssues.length > 0}>
+						{fieldDraftIsNew ? m.dm_field_add_button() : m.common_save()}
+					</Button>
+				</Sheet.Footer>
+			</form>
 		{/if}
 	</Sheet.Content>
 </Sheet.Root>
 
-<!-- Group side panel -->
+<!-- Group side panel: same pattern as the field panel -->
 <Sheet.Root
-	open={selectedGroup !== null}
-	onOpenChange={(open) => {
-		if (!open) selectedGroupId = null;
-	}}
+	bind:open={
+		() => groupDraft !== null,
+		(open) => {
+			if (!open) closeGroupPanel();
+		}
+	}
 >
-	<Sheet.Content class="w-full overflow-y-auto sm:max-w-xl">
-		{#if selectedGroup}
-			{@const group = selectedGroup}
-			<Sheet.Header>
-				<Sheet.Title>{t(group.title) || m.dm_untitled_group()}</Sheet.Title>
+	<Sheet.Content class="w-full gap-0 sm:max-w-xl">
+		{#if groupDraft}
+			{@const group = groupDraft}
+			<Sheet.Header class="border-b">
+				<Sheet.Title>
+					{groupDraftIsNew ? m.dm_new_group() : t(group.title) || m.dm_untitled_group()}
+				</Sheet.Title>
 				<Sheet.Description>{m.dm_group_panel_text()}</Sheet.Description>
 			</Sheet.Header>
-			<div class="grid gap-5 px-4 pb-4">
-				<TranslatableInput
-					id="group-title"
-					label={m.dm_group_title()}
-					value={group.title}
-					defaultLocale={data.defaultLocale}
-					required
-					onchange={(title: Translatable) => updateGroup(group.id, { title })}
-				/>
-				<TranslatableInput
-					id="group-description"
-					label={m.dm_group_description()}
-					value={group.description ?? {}}
-					defaultLocale={data.defaultLocale}
-					multiline
-					onchange={(description: Translatable) => updateGroup(group.id, { description })}
-				/>
-				<div class="flex items-center justify-between gap-4 border-t pt-4">
-					<p class="text-sm text-muted-foreground">{m.dm_group_delete_text()}</p>
-					<Button variant="destructive" onclick={() => deleteGroup(group.id)}>
-						<Trash2 />
-						{m.dm_group_delete()}
-					</Button>
+			<form
+				class="flex min-h-0 flex-1 flex-col"
+				onsubmit={(e) => {
+					e.preventDefault();
+					saveGroupDraft();
+				}}
+			>
+				<div class="grid flex-1 content-start gap-5 overflow-y-auto p-4">
+					{#if groupDraftIssues.length}
+						<p role="alert" class="text-sm text-destructive">{issueMessage(groupDraftIssues[0])}</p>
+					{/if}
+					<TranslatableInput
+						id="group-title"
+						label={m.dm_group_title()}
+						value={group.title}
+						defaultLocale={data.defaultLocale}
+						required
+						onchange={(title: Translatable) => (groupDraft = { ...group, title })}
+					/>
+					<TranslatableInput
+						id="group-description"
+						label={m.dm_group_description()}
+						value={group.description ?? {}}
+						defaultLocale={data.defaultLocale}
+						multiline
+						onchange={(description: Translatable) => (groupDraft = { ...group, description })}
+					/>
+					{#if !groupDraftIsNew}
+						<div class="flex items-center justify-between gap-4 border-t pt-4">
+							<p class="text-sm text-muted-foreground">{m.dm_group_delete_text()}</p>
+							<Button variant="destructive" onclick={() => deleteGroup(group.id)}>
+								<Trash2 />
+								{m.dm_group_delete()}
+							</Button>
+						</div>
+					{/if}
 				</div>
-			</div>
+				<Sheet.Footer class="flex-row justify-end border-t bg-background">
+					<Button variant="outline" onclick={() => closeGroupPanel()}>{m.common_cancel()}</Button>
+					<Button type="submit" disabled={!groupDraftChanged || groupDraftIssues.length > 0}>
+						{groupDraftIsNew ? m.dm_group_add_button() : m.common_save()}
+					</Button>
+				</Sheet.Footer>
+			</form>
 		{/if}
 	</Sheet.Content>
 </Sheet.Root>
+
+<!-- Closing a panel with changes that were not saved -->
+<Dialog.Root
+	open={discardPrompt !== null}
+	onOpenChange={(open) => {
+		if (!open) discardPrompt = null;
+	}}
+>
+	<Dialog.Content showCloseButton={false}>
+		<Dialog.Header>
+			<Dialog.Title>{m.dm_discard_title()}</Dialog.Title>
+			<Dialog.Description>{m.dm_discard_text()}</Dialog.Description>
+		</Dialog.Header>
+		<Dialog.Footer>
+			<Button variant="outline" onclick={() => (discardPrompt = null)}>
+				{m.dm_keep_editing()}
+			</Button>
+			<Button
+				variant="destructive"
+				onclick={() => (discardPrompt === 'group' ? closeGroupPanel(true) : closeFieldPanel(true))}
+			>
+				{m.dm_discard()}
+			</Button>
+		</Dialog.Footer>
+	</Dialog.Content>
+</Dialog.Root>
 
 <!-- Confirm deleting a field that templates use -->
 <Dialog.Root
