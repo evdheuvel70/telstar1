@@ -331,91 +331,83 @@
 
 <svelte:head><title>{data.model.name} · {m.nav_data_models()} · Telstar1</title></svelte:head>
 
-<div class="flex flex-wrap items-start gap-3">
-	<Button variant="ghost" size="icon" href={backHref} aria-label={m.common_back()}>
-		<ArrowLeft />
-	</Button>
-	<div class="min-w-0 flex-1">
-		<div class="flex flex-wrap items-center gap-2">
-			<h1 class="text-2xl font-semibold tracking-tight">{data.model.name}</h1>
-			<Badge variant="secondary">v{data.version.versionNo}</Badge>
-			{#if dirty}
-				<Badge variant="outline" class="border-amber-500 text-amber-700 dark:text-amber-400">
-					{m.dm_unsaved()}
-				</Badge>
-			{/if}
+<!-- The tabs wrap the whole page so the Fields / Form preview switch can sit in the header. -->
+<Tabs.Root value="fields" class="gap-4">
+	<div class="flex flex-wrap items-start gap-3">
+		<Button variant="ghost" size="icon" href={backHref} aria-label={m.common_back()}>
+			<ArrowLeft />
+		</Button>
+		<div class="min-w-0 flex-1">
+			<div class="flex flex-wrap items-center gap-2">
+				<h1 class="text-2xl font-semibold tracking-tight">{data.model.name}</h1>
+				<Badge variant="secondary">v{data.version.versionNo}</Badge>
+				{#if dirty}
+					<Badge variant="outline" class="border-amber-500 text-amber-700 dark:text-amber-400">
+						{m.dm_unsaved()}
+					</Badge>
+				{/if}
+			</div>
+			<p class="text-sm text-muted-foreground">
+				{[
+					data.model.description,
+					m.dm_saved_by({
+						date: formatDateTime(data.version.createdAt, uiLocale),
+						name: data.version.createdBy ?? '-'
+					})
+				]
+					.filter(Boolean)
+					.join(' · ')}
+			</p>
 		</div>
-		<p class="text-sm text-muted-foreground">
-			{[
-				data.model.description,
-				m.dm_saved_by({
-					date: formatDateTime(data.version.createdAt, uiLocale),
-					name: data.version.createdBy ?? '-'
-				})
-			]
-				.filter(Boolean)
-				.join(' · ')}
-		</p>
+		<div class="flex flex-wrap items-center gap-2">
+			<Tabs.List>
+				<Tabs.Trigger value="fields">{m.dm_tab_fields({ count: def.fields.length })}</Tabs.Trigger>
+				<Tabs.Trigger value="preview">{m.dm_tab_preview()}</Tabs.Trigger>
+			</Tabs.List>
+			<Button variant="outline" onclick={() => (detailsOpen = true)}>
+				<Settings />
+				{m.dm_details()}
+			</Button>
+			<Button variant="outline" href={historyHref}>
+				<History />
+				{m.dm_history()}
+			</Button>
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger>
+					{#snippet child({ props })}
+						<Button variant="outline" {...props}>
+							<Download />
+							{m.dm_sample_csv()}
+						</Button>
+					{/snippet}
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Content align="end" class="w-72">
+					<DropdownMenu.Label class="text-xs font-normal text-muted-foreground">
+						{dirty ? m.dm_sample_csv_saved_only() : m.dm_sample_csv_hint()}
+					</DropdownMenu.Label>
+					<DropdownMenu.Item onSelect={() => (window.location.href = csvHref('comma'))}>
+						{m.dm_sample_csv_comma()}
+					</DropdownMenu.Item>
+					<DropdownMenu.Item onSelect={() => (window.location.href = csvHref('semicolon'))}>
+						{m.dm_sample_csv_semicolon()}
+					</DropdownMenu.Item>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
+			<Button onclick={() => ((confirmDropped = false), (saveOpen = true))} disabled={!dirty}>
+				<Save />
+				{m.dm_save_version()}
+			</Button>
+		</div>
 	</div>
-	<div class="flex flex-wrap gap-2">
-		<Button variant="outline" onclick={() => (detailsOpen = true)}>
-			<Settings />
-			{m.dm_details()}
-		</Button>
-		<Button variant="outline" href={historyHref}>
-			<History />
-			{m.dm_history()}
-		</Button>
-		<DropdownMenu.Root>
-			<DropdownMenu.Trigger>
-				{#snippet child({ props })}
-					<Button variant="outline" {...props}>
-						<Download />
-						{m.dm_sample_csv()}
-					</Button>
-				{/snippet}
-			</DropdownMenu.Trigger>
-			<DropdownMenu.Content align="end" class="w-72">
-				<DropdownMenu.Label class="text-xs font-normal text-muted-foreground">
-					{dirty ? m.dm_sample_csv_saved_only() : m.dm_sample_csv_hint()}
-				</DropdownMenu.Label>
-				<DropdownMenu.Item onSelect={() => (window.location.href = csvHref('comma'))}>
-					{m.dm_sample_csv_comma()}
-				</DropdownMenu.Item>
-				<DropdownMenu.Item onSelect={() => (window.location.href = csvHref('semicolon'))}>
-					{m.dm_sample_csv_semicolon()}
-				</DropdownMenu.Item>
-			</DropdownMenu.Content>
-		</DropdownMenu.Root>
-		<Button onclick={() => ((confirmDropped = false), (saveOpen = true))} disabled={!dirty}>
-			<Save />
-			{m.dm_save_version()}
-		</Button>
-	</div>
-</div>
 
-{#if savedVersionNo !== null && !dirty}
-	<div
-		role="status"
-		class="rounded-md border border-emerald-600/30 bg-emerald-600/5 px-4 py-3 text-sm text-emerald-800 dark:text-emerald-300"
-	>
-		{m.dm_saved_message({ version: savedVersionNo })}
-	</div>
-{/if}
-
-<Tabs.Root value="fields">
-	<div class="flex flex-wrap items-center gap-2">
-		<Tabs.List>
-			<Tabs.Trigger value="fields">{m.dm_tab_fields({ count: def.fields.length })}</Tabs.Trigger>
-			<Tabs.Trigger value="preview">{m.dm_tab_preview()}</Tabs.Trigger>
-		</Tabs.List>
-		{#if issues.length}
-			<span class="flex items-center gap-1 text-sm text-destructive">
-				<CircleAlert class="size-4" />
-				{m.dm_issue_count({ count: issues.length })}
-			</span>
-		{/if}
-	</div>
+	{#if savedVersionNo !== null && !dirty}
+		<div
+			role="status"
+			class="rounded-md border border-emerald-600/30 bg-emerald-600/5 px-4 py-3 text-sm text-emerald-800 dark:text-emerald-300"
+		>
+			{m.dm_saved_message({ version: savedVersionNo })}
+		</div>
+	{/if}
 
 	<Tabs.Content value="fields" class="grid gap-3">
 		<div class="flex flex-wrap gap-2">
@@ -427,6 +419,12 @@
 				<FolderPlus />
 				{m.dm_add_group()}
 			</Button>
+			{#if issues.length}
+				<span class="flex items-center gap-1 self-center text-sm text-destructive">
+					<CircleAlert class="size-4" />
+					{m.dm_issue_count({ count: issues.length })}
+				</span>
+			{/if}
 			<p class="ml-auto self-center text-xs text-muted-foreground">{m.dm_groups_hint()}</p>
 		</div>
 
