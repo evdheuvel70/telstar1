@@ -337,5 +337,15 @@
 	"dm_discard_text": "Je hebt in dit paneel iets gewijzigd maar niet opgeslagen. Als je het sluit, gaan deze wijzigingen verloren.",
 	"dm_keep_editing": "Verder bewerken",
 	"dm_discard": "Wijzigingen weggooien",
-	"dm_field_delete_text": "Verwijdert het veld uit het model bij het opslaan van de volgende versie."
+	"dm_field_delete_text": "Verwijdert het veld uit het model bij het opslaan van de volgende versie.",
+	"dm_field_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} veld",
+				"countPlural=other": "{count} velden"
+			}
+		}
+	]
 }
