@@ -1,6 +1,6 @@
 # Interactive content: editable and selectable paragraphs
 
-Status: **design proposal**, nothing built yet. Builds on the new communication flow
+Status: **design agreed** (2026-12-13), nothing built yet. Builds on the new communication flow
 (`docs/communications.md`, PR 18) and the template editor (PR 14 to 17).
 
 ## 1. The goal
@@ -92,7 +92,7 @@ Why areas belong to the template and not to the data model: the data model descr
 (typed values). Areas are **content** that belongs to a layout, references snippets, and follows
 the same floating/pinned and lock-at-approval rules as the template's other references. One data
 model can serve several templates that each offer different clauses. The data model keeps its
-`richtext` input type for free text that has no standard text.
+`richtext` input type for free text that has no standard text (decided).
 
 ### 3.2 Area types
 
@@ -279,7 +279,7 @@ options, so the author sees the standard document.
 4. Approver view with comparisons and **Show only changes**, once the approval flow exists.
 5. Rules on options.
 
-## 11. Decisions and open choices
+## 11. Decisions
 
 Decided (Erik, 2026-12-13):
 
@@ -290,7 +290,4 @@ Decided (Erik, 2026-12-13):
 - **B.** Three fixed formatting levels to start: `plain`, `basic` and `extended` (3.4). They set
   which toolbar buttons the user gets, never fonts, colours or sizes. Erik will choose the
   rich-text editor itself later (TipTap is the working assumption).
-
-Open:
-
-- Should the data model's `richtext` input type stay, for free text that has no standard text?
+- The data model's `richtext` input type stays, for free text that has no standard text.
