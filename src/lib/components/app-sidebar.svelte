@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { afterNavigate } from '$app/navigation';
-	import { resolve } from '$app/paths';
+	import { appPath } from '#lib/paths.js';
 	import { page } from '$app/state';
-	import type { Path } from '$app/types';
 	import type { Privilege } from '#lib/auth/privileges.js';
 	import * as Avatar from '#lib/components/ui/avatar/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
@@ -24,11 +23,8 @@
 	let { profile, currentTenant, privileges }: Props = $props();
 
 	const sidebar = Sidebar.useSidebar();
-	// `as Path`: these live in the (app) route group. svelte-check needs the cast, eslint thinks it is not.
-	/* eslint-disable @typescript-eslint/no-unnecessary-type-assertion */
-	const homeHref = resolve('/' as Path);
-	const accountHref = resolve('/account' as Path);
-	/* eslint-enable @typescript-eslint/no-unnecessary-type-assertion */
+	const homeHref = appPath('/');
+	const accountHref = appPath('/account');
 	const sections = $derived(visibleSections(privileges));
 	const initials = $derived(
 		(profile.full_name || profile.email)
@@ -56,7 +52,8 @@
 	<Sidebar.MenuItem>
 		<Sidebar.MenuButton isActive={isActive(item)} tooltipContent={item.label()}>
 			{#snippet child({ props })}
-				<a href={resolve(item.href as Path)} {...props}>
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+				<a href={appPath(item.href)} {...props}>
 					<item.icon />
 					<span>{item.label()}</span>
 				</a>
@@ -71,6 +68,7 @@
 			<Sidebar.MenuItem>
 				<Sidebar.MenuButton size="lg">
 					{#snippet child({ props })}
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 						<a href={homeHref} {...props}>
 							<div
 								class="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground"
@@ -141,6 +139,7 @@
 						<DropdownMenu.Separator />
 						<DropdownMenu.Item>
 							{#snippet child({ props })}
+								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 								<a href={accountHref} {...props}>
 									<UserRound />
 									{m.user_menu_account()}

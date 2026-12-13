@@ -1,0 +1,42 @@
+import { json } from '@sveltejs/kit';
+import { parseTemplateMeta } from '#lib/content/template-meta.js';
+import { loadItem } from '#lib/server/content/load.js';
+import { requireTenantPrivilege } from '#lib/server/context.js';
+import { htmlToPdf } from '#lib/server/gotenberg.js';
+import type { RequestHandler } from './$types';
+
+/** Largest HTML document accepted for a test PDF. */
+const MAX_HTML = 5_000_000;
+
+/**
+ * Test PDF for the template editor: the browser sends the personalized HTML (the editor's
+ * current state, with the stylesheet inlined) and the page settings; Gotenberg prints it.
+ */
+export const POST: RequestHandler = async ({ locals, cookies, params, request }) => {
+	const { tenant } = await requireTenantPrivilege(locals, cookies, 'templates.manage');
+	await loadItem(locals.supabase, tenant.id, 'template', params.id);
+
+	const raw = await request.text();
+	if (raw.length > MAX_HTML) return json({ code: 'too_large' }, { status: 413 });
+	let body: { html?: unknown; page?: unknown };
+	try {
+		body = JSON.parse(raw) as typeof body;
+	} catch {
+		return json({ code: 'bad_request' }, { status: 400 });
+	}
+	if (typeof body.html !== 'string' || !body.html) {
+		return json({ code: 'bad_request' }, { status: 400 });
+	}
+	const { page } = parseTemplateMeta({ page: body.page });
+
+	const result = await htmlToPdf(body.html, page);
+	if (!result.ok) {
+		return json(
+			{ code: result.code, detail: result.detail },
+			{ status: result.code === 'gotenberg_unreachable' ? 503 : 502 }
+		);
+	}
+	return new Response(result.pdf, {
+		headers: { 'content-type': 'application/pdf', 'cache-control': 'no-store' }
+	});
+};

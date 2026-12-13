@@ -6,6 +6,8 @@
 	import CircleCheck from '@lucide/svelte/icons/circle-check';
 	import Code from '@lucide/svelte/icons/code';
 	import Download from '@lucide/svelte/icons/download';
+	import FileDown from '@lucide/svelte/icons/file-down';
+	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 	import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
 	import Eye from '@lucide/svelte/icons/eye';
 	import Link from '@lucide/svelte/icons/link';
@@ -239,46 +241,92 @@
 					? m.tpl_download_blocked_no_recipients()
 					: ''
 	);
-	let downloadError = $state('');
-	let downloading = $state(false);
+	let downloadError = $state<{ title: string; detail?: string } | null>(null);
+	let downloading = $state<'html' | 'pdf' | null>(null);
 
 	/**
-	 * Personalizes the HTML as it is in the editor (unsaved changes included) for the first
-	 * recipient of the sample data, and downloads it as a standalone file: stylesheet inlined,
-	 * page size and margins as @page.
+	 * The output document: the HTML as it is in the editor (unsaved changes included),
+	 * personalized for the first recipient of the sample data, with the stylesheet inlined and
+	 * page size and margins as @page. Null (and downloadError set) when that fails.
 	 */
-	async function downloadHtml() {
-		if (!meta || downloadBlocked || !sampleParse.ok || !sampleParse.value) return;
-		downloadError = '';
+	async function buildOutput(): Promise<string | null> {
+		if (!meta || downloadBlocked || !sampleParse.ok || !sampleParse.value) return null;
 		const context = recipientContext(sampleParse.value, 0);
-		if (!context) return;
+		if (!context) return null;
 		const result = renderTemplate(body, context);
 		if (!result.ok) {
-			downloadError = result.error;
-			return;
+			downloadError = { title: m.tpl_download_failed(), detail: result.error };
+			return null;
 		}
-		downloading = true;
-		try {
-			let css = '';
-			if (meta.styleId) {
-				try {
-					css = await fetchStyleCss(meta.styleId);
-				} catch {
-					downloadError = m.tpl_preview_style_error();
-					return;
-				}
+		let css = '';
+		if (meta.styleId) {
+			try {
+				css = await fetchStyleCss(meta.styleId);
+			} catch {
+				downloadError = { title: m.tpl_preview_style_error() };
+				return null;
 			}
-			const file = new Blob([outputDocument(result.html, css, meta)], {
-				type: 'text/html;charset=utf-8'
-			});
-			const url = URL.createObjectURL(file);
-			const link = document.createElement('a');
-			link.href = url;
-			link.download = `${fileSlug(data.item.name)}.html`;
-			link.click();
-			setTimeout(() => URL.revokeObjectURL(url), 1000);
+		}
+		return outputDocument(result.html, css, meta);
+	}
+
+	function saveFile(file: Blob, extension: string) {
+		const url = URL.createObjectURL(file);
+		const link = document.createElement('a');
+		link.href = url;
+		link.download = `${fileSlug(data.item.name)}.${extension}`;
+		link.click();
+		setTimeout(() => URL.revokeObjectURL(url), 1000);
+	}
+
+	async function downloadHtml() {
+		downloadError = null;
+		downloading = 'html';
+		try {
+			const html = await buildOutput();
+			if (html) saveFile(new Blob([html], { type: 'text/html;charset=utf-8' }), 'html');
 		} finally {
-			downloading = false;
+			downloading = null;
+		}
+	}
+
+	/** The same document, printed to PDF by Gotenberg (Chromium) on the server. */
+	async function downloadPdf() {
+		downloadError = null;
+		downloading = 'pdf';
+		try {
+			const html = await buildOutput();
+			if (!html || !meta) return;
+			let response: Response;
+			try {
+				response = await fetch(paths.editor(data.item.id) + '/pdf', {
+					method: 'POST',
+					headers: { 'content-type': 'application/json' },
+					body: JSON.stringify({ html, page: meta.page })
+				});
+			} catch {
+				downloadError = { title: m.tpl_pdf_failed(), detail: m.common_error_unexpected() };
+				return;
+			}
+			if (!response.ok) {
+				const problem = (await response.json().catch(() => ({}))) as {
+					code?: string;
+					detail?: string;
+				};
+				downloadError = {
+					title:
+						problem.code === 'gotenberg_unreachable'
+							? m.tpl_pdf_unreachable()
+							: problem.code === 'too_large'
+								? m.tpl_pdf_too_large()
+								: m.tpl_pdf_failed(),
+					detail: problem.detail
+				};
+				return;
+			}
+			saveFile(await response.blob(), 'pdf');
+		} finally {
+			downloading = null;
 		}
 	}
 	const fileSlug = (name: string) =>
@@ -477,10 +525,21 @@
 										size="sm"
 										variant="outline"
 										onclick={downloadHtml}
-										disabled={!!downloadBlocked || downloading}
+										disabled={!!downloadBlocked || downloading !== null}
 									>
 										<Download />
 										{m.tpl_download_html()}
+									</Button>
+									<Button
+										size="sm"
+										variant="outline"
+										class="ml-2"
+										onclick={downloadPdf}
+										disabled={!!downloadBlocked || downloading !== null}
+									>
+										{#if downloading === 'pdf'}<LoaderCircle class="animate-spin" />{:else}<FileDown
+											/>{/if}
+										{m.tpl_download_pdf()}
 									</Button>
 								</span>
 							{/snippet}
@@ -521,8 +580,11 @@
 					role="alert"
 					class="grid gap-1 rounded-md border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive"
 				>
-					<p class="font-medium">{m.tpl_download_failed()}</p>
-					<pre class="overflow-x-auto font-mono text-xs whitespace-pre-wrap">{downloadError}</pre>
+					<p class="font-medium">{downloadError.title}</p>
+					{#if downloadError.detail}
+						<pre
+							class="overflow-x-auto font-mono text-xs whitespace-pre-wrap">{downloadError.detail}</pre>
+					{/if}
 				</div>
 			{/if}
 			{#if previewing}
