@@ -17,6 +17,7 @@
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { NativeSelect } from '#lib/components/ui/native-select/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
+	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
 	import { formatDateTime, formErrorMessage } from '#lib/data-models/messages.js';
 	import { buildFolderTree, descendantIds, flattenFolderTree, folderPath } from '#lib/folders.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -64,9 +65,8 @@
 			.map((f) => ({
 				id: f.id,
 				name: f.name,
-				subtitle: searching
-					? folderName(f.parent_id)
-					: m.folder_item_count({ count: counts[f.id] ?? 0 })
+				subtitle: searching ? folderName(f.parent_id) : undefined,
+				meta: m.folder_item_count({ count: counts[f.id] ?? 0 })
 			}))
 	);
 
@@ -77,12 +77,16 @@
 					? `${md.name} ${md.description}`.toLowerCase().includes(needle)
 					: md.folderId === data.currentFolderId
 			)
+			.sort((a, b) => a.name.localeCompare(b.name))
 			.map((md) => ({
 				id: md.id,
 				name: md.name,
 				href: dataModelPaths.editor(md.id),
 				badge: md.versionNo ? `v${md.versionNo}` : undefined,
-				subtitle: searching ? folderName(md.folderId) : md.description || undefined,
+				subtitle:
+					(searching
+						? [folderName(md.folderId), md.description].filter(Boolean).join(' · ')
+						: md.description) || undefined,
 				meta: [
 					m.dm_field_count({ count: md.fieldCount }),
 					md.templateCount ? m.dm_used_by_templates({ count: md.templateCount }) : null,
@@ -120,38 +124,47 @@
 	</div>
 {/if}
 
-<div class="max-w-5xl">
-	<FolderBrowser
-		{crumbs}
-		{folders}
-		{items}
-		folderHref={(id: string) => folderHref(id)}
-		itemIcon={Database}
-		itemsLabel={m.nav_data_models()}
-		bind:query
-		searchPlaceholder={m.dm_search_placeholder()}
-		emptyText={searching ? m.dm_search_empty() : m.dm_folder_empty()}
-	>
-		{#snippet crumbActions()}
-			{#if currentFolder}
-				<Button variant="ghost" size="sm" onclick={() => (editFolderOpen = true)}>
-					<Pencil />
-					{m.folder_edit()}
-				</Button>
-			{/if}
-		{/snippet}
-		{#snippet actions()}
-			<Button variant="outline" onclick={() => (newFolderOpen = true)}>
-				<FolderPlus />
-				{m.folder_new()}
-			</Button>
-			<Button onclick={() => (newModelOpen = true)}>
-				<Plus />
-				{m.dm_new()}
-			</Button>
-		{/snippet}
-	</FolderBrowser>
-</div>
+<FolderBrowser
+	{crumbs}
+	{folders}
+	{items}
+	folderHref={(id: string) => folderHref(id)}
+	itemIcon={Database}
+	bind:query
+	searchPlaceholder={m.dm_search_placeholder()}
+	emptyText={searching ? m.dm_search_empty() : m.dm_folder_empty()}
+>
+	{#snippet crumbActions()}
+		{#if currentFolder}
+			<Tooltip.Root>
+				<Tooltip.Trigger onclick={() => (editFolderOpen = true)}>
+					{#snippet child({ props })}
+						<Button
+							variant="ghost"
+							size="icon"
+							class="size-7"
+							aria-label={m.folder_edit()}
+							{...props}
+						>
+							<Pencil />
+						</Button>
+					{/snippet}
+				</Tooltip.Trigger>
+				<Tooltip.Content>{m.folder_edit()}</Tooltip.Content>
+			</Tooltip.Root>
+		{/if}
+	{/snippet}
+	{#snippet actions()}
+		<Button size="sm" onclick={() => (newModelOpen = true)}>
+			<Plus />
+			{m.dm_new()}
+		</Button>
+		<Button size="sm" variant="outline" onclick={() => (newFolderOpen = true)}>
+			<FolderPlus />
+			{m.folder_new()}
+		</Button>
+	{/snippet}
+</FolderBrowser>
 
 <!-- New data model -->
 <Dialog.Root bind:open={newModelOpen}>
