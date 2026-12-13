@@ -42,5 +42,8 @@ properties). When they are built: adapt that shape, add them to `VERSIONED_RESOU
 - Data model name, description and folder: not versioned.
 - Data model sample data (CSV download): generated from the fields, not stored. Template sample
   data is stored with the template version and reported as "Updated sample data".
+- Template styles (the template's own CSS, `meta.css`) are reported as "Updated template styles".
+  Versions saved before template styles existed have `meta.page` (size, margins) instead; they
+  are read as template styles holding the same `@page` rule, so they need no migration.
 - Snippet, media and attachment references in templates, and field references in snippets: not
   stored separately from the content yet. Content changes are reported as "Updated … content".

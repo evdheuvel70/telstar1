@@ -12,7 +12,7 @@
 	import Eye from '@lucide/svelte/icons/eye';
 	import Link from '@lucide/svelte/icons/link';
 	import Paintbrush from '@lucide/svelte/icons/paintbrush';
-	import Ruler from '@lucide/svelte/icons/ruler';
+	import Palette from '@lucide/svelte/icons/palette';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import WandSparkles from '@lucide/svelte/icons/wand-sparkles';
 	import FolderInput from '@lucide/svelte/icons/folder-input';
@@ -42,9 +42,7 @@
 		type ContentKind
 	} from '#lib/content/kinds.js';
 	import {
-		MAX_MARGIN,
-		marginSides,
-		pageSizeList,
+		combineCss,
 		outputDocument,
 		previewDocument,
 		type TemplateMeta
@@ -120,7 +118,6 @@
 		meta = cloneMeta();
 		sampleText = formatSampleData(meta?.sampleData ?? null);
 		clientError = '';
-		sameMargins = allSidesEqual();
 		loadedVersion = data.version.versionNo;
 	}
 	$effect.pre(() => {
@@ -135,7 +132,7 @@
 
 	// ------------------------------------------------------------- template tabs
 
-	let tab = $state<'design' | 'layout' | 'links' | 'sample'>('design');
+	let tab = $state<'design' | 'styles' | 'links' | 'sample'>('design');
 
 	// ---------------------------------------------------------------- sample data
 
@@ -188,30 +185,7 @@
 	);
 	let previewing = $state(false);
 
-	const allSidesEqual = () => {
-		const mg = data.template?.meta.page.margins;
-		return !!mg && mg.top === mg.right && mg.top === mg.bottom && mg.top === mg.left;
-	};
-	let sameMargins = $state(allSidesEqual());
-	function setMargin(side: (typeof marginSides)[number], value: string) {
-		if (!meta) return;
-		const n = Math.min(MAX_MARGIN, Math.max(0, Number(value) || 0));
-		if (sameMargins) {
-			meta.page.margins = { top: n, right: n, bottom: n, left: n };
-		} else meta.page.margins[side] = n;
-	}
-	function toggleSameMargins(checked: boolean) {
-		sameMargins = checked;
-		if (checked && meta) setMargin('top', String(meta.page.margins.top));
-	}
-	const marginLabel: Record<(typeof marginSides)[number], () => string> = {
-		top: m.tpl_margin_top,
-		right: m.tpl_margin_right,
-		bottom: m.tpl_margin_bottom,
-		left: m.tpl_margin_left
-	};
-
-	// The preview uses the latest CSS of the selected stylesheet, fetched when needed.
+	// The linked stylesheet's latest CSS, fetched when the preview or a download needs it.
 	let styleCss = $state<{ id: string; css: string } | null>(null);
 	let styleError = $state(false);
 	async function fetchStyleCss(id: string): Promise<string> {
@@ -246,8 +220,8 @@
 
 	/**
 	 * The output document: the HTML as it is in the editor (unsaved changes included),
-	 * personalized for the first recipient of the sample data, with the stylesheet inlined and
-	 * page size and margins as @page. Null (and downloadError set) when that fails.
+	 * personalized for the first recipient of the sample data, with the linked stylesheet and
+	 * the template styles inlined. Null (and downloadError set) when that fails.
 	 */
 	async function buildOutput(): Promise<string | null> {
 		if (!meta || downloadBlocked || !sampleParse.ok || !sampleParse.value) return null;
@@ -258,16 +232,16 @@
 			downloadError = { title: m.tpl_download_failed(), detail: result.error };
 			return null;
 		}
-		let css = '';
+		let linked = '';
 		if (meta.styleId) {
 			try {
-				css = await fetchStyleCss(meta.styleId);
+				linked = await fetchStyleCss(meta.styleId);
 			} catch {
 				downloadError = { title: m.tpl_preview_style_error() };
 				return null;
 			}
 		}
-		return outputDocument(result.html, css, meta);
+		return outputDocument(result.html, combineCss({ linked, template: meta.css }));
 	}
 
 	function saveFile(file: Blob, extension: string) {
@@ -296,13 +270,13 @@
 		downloading = 'pdf';
 		try {
 			const html = await buildOutput();
-			if (!html || !meta) return;
+			if (!html) return;
 			let response: Response;
 			try {
 				response = await fetch(paths.editor(data.item.id) + '/pdf', {
 					method: 'POST',
 					headers: { 'content-type': 'application/json' },
-					body: JSON.stringify({ html, page: meta.page })
+					body: JSON.stringify({ html })
 				});
 			} catch {
 				downloadError = { title: m.tpl_pdf_failed(), detail: m.common_error_unexpected() };
@@ -340,8 +314,10 @@
 		meta && previewing
 			? previewDocument(
 					body,
-					meta.styleId && styleCss?.id === meta.styleId ? styleCss.css : '',
-					meta
+					combineCss({
+						linked: meta.styleId && styleCss?.id === meta.styleId ? styleCss.css : '',
+						template: meta.css
+					})
 				)
 			: ''
 	);
@@ -378,7 +354,7 @@
 		if (event.key === 'Tab' && !event.shiftKey && !event.ctrlKey && !event.metaKey) {
 			event.preventDefault();
 			area.setRangeText('\t', area.selectionStart, area.selectionEnd, 'end');
-			body = area.value;
+			area.dispatchEvent(new Event('input', { bubbles: true })); // Updates the binding.
 		} else if (event.key === 's' && (event.ctrlKey || event.metaKey)) {
 			event.preventDefault();
 			saveVersion();
@@ -470,21 +446,21 @@
 	{/if}
 
 	{#if meta && data.template}
-		<!-- Line tabs: Design (source or preview), Page layout and Links. -->
+		<!-- Line tabs: Design (source or preview), Styles, Links and Sample data. -->
 		<div class="border-b">
 			<Tabs.Root
 				value={tab}
 				onValueChange={(v: string) =>
-					(tab = v === 'layout' || v === 'links' || v === 'sample' ? v : 'design')}
+					(tab = v === 'styles' || v === 'links' || v === 'sample' ? v : 'design')}
 			>
 				<Tabs.List variant="line" class="-mb-px" aria-label={m.tpl_tabs_label()}>
 					<Tabs.Trigger value="design">
 						<Paintbrush />
 						{m.tpl_tab_design()}
 					</Tabs.Trigger>
-					<Tabs.Trigger value="layout">
-						<Ruler />
-						{m.tpl_section_layout()}
+					<Tabs.Trigger value="styles">
+						<Palette />
+						{m.tpl_tab_styles()}
 					</Tabs.Trigger>
 					<Tabs.Trigger value="links">
 						<Link />
@@ -505,12 +481,10 @@
 			<div class="flex flex-wrap items-center gap-2">
 				{#if previewing}
 					<p class="text-sm text-muted-foreground">
-						{#if !meta.styleId}
-							{m.tpl_preview_no_style()}
-						{:else if styleError}
+						{#if meta.styleId && styleError}
 							<span class="text-destructive">{m.tpl_preview_style_error()}</span>
 						{:else}
-							{m.tpl_preview_hint({ size: meta.page.size, example: '{{firstName}}' })}
+							{m.tpl_preview_hint({ example: '{{firstName}}' })}
 						{/if}
 					</p>
 				{/if}
@@ -600,53 +574,26 @@
 			{:else}
 				{@render sourceEditor()}
 			{/if}
-		{:else if tab === 'layout'}
-			<div class="grid max-w-2xl content-start gap-6">
-				<div class="grid gap-2">
-					<Label for="tpl-size">{m.tpl_prop_page_size()}</Label>
-					<NativeSelect id="tpl-size" bind:value={meta.page.size} class="w-48">
-						{#each pageSizeList as size (size)}
-							<option value={size}>{size}</option>
-						{/each}
-					</NativeSelect>
+		{:else if tab === 'styles'}
+			<Card.Root class="gap-0 py-0">
+				<div class="border-b px-4 py-2">
+					<Label for="template-css" class="text-sm font-medium">{m.tpl_styles_label()}</Label>
 				</div>
-				<fieldset class="grid gap-3">
-					<legend class="mb-2 text-sm font-medium">{m.tpl_prop_margins()}</legend>
-					<label class="flex items-center gap-2 text-sm">
-						<input
-							type="checkbox"
-							checked={sameMargins}
-							onchange={(e) => toggleSameMargins(e.currentTarget.checked)}
-							class="accent-primary"
-						/>
-						{m.tpl_prop_margins_same()}
-					</label>
-					<div class="grid max-w-md grid-cols-2 gap-3 xl:max-w-none xl:grid-cols-4">
-						{#each sameMargins ? (['top'] as const) : marginSides as side (side)}
-							<div class="grid gap-1.5">
-								<Label for="tpl-margin-{side}" class="text-xs text-muted-foreground">
-									{sameMargins ? m.tpl_margin_all() : marginLabel[side]()}
-								</Label>
-								<div class="flex items-center gap-2">
-									<Input
-										id="tpl-margin-{side}"
-										type="number"
-										min={0}
-										max={MAX_MARGIN}
-										step={0.5}
-										value={meta.page.margins[side]}
-										oninput={(e: Event) =>
-											setMargin(side, (e.currentTarget as HTMLInputElement).value)}
-										class="w-24 min-w-0"
-									/>
-									<span class="shrink-0 text-sm text-muted-foreground">mm</span>
-								</div>
-							</div>
-						{/each}
-					</div>
-				</fieldset>
-				<p class="text-xs text-muted-foreground">{m.tpl_prop_versioned_hint()}</p>
-			</div>
+				<textarea
+					id="template-css"
+					bind:value={meta.css}
+					onkeydown={onKeydown}
+					spellcheck="false"
+					autocapitalize="off"
+					autocomplete="off"
+					wrap="off"
+					placeholder={'@page {\n\tsize: A4;\n\tmargin: 20mm;\n}'}
+					class="min-h-[60vh] w-full resize-y bg-transparent px-4 py-3 font-mono text-sm leading-relaxed [tab-size:2] outline-none placeholder:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+				></textarea>
+			</Card.Root>
+			<p class="text-xs text-muted-foreground">
+				{m.tpl_styles_hint({ example: '@page { size: A4; margin: 20mm; }' })}
+			</p>
 		{:else if tab === 'links'}
 			<div class="grid max-w-2xl content-start gap-6">
 				<div class="grid gap-2">

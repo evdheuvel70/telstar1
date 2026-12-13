@@ -8,8 +8,9 @@ import {
 } from './content.js';
 
 /**
- * Template versions: content (HTML), properties (page size and margins), links (stylesheet
- * and data model) and sample data, the last three stored in meta. Snippet, media and
+ * Template versions: content (HTML), template styles (CSS), links (stylesheet and data model)
+ * and sample data, the last three stored in meta. Versions from before template styles have
+ * page settings instead; they are read as template styles (see parseTemplateMeta). Snippet, media and
  * attachment references are not stored on templates yet; add aspects here when they are.
  */
 export function generateTemplateSummary(previous: ContentState, current: ContentState) {
@@ -28,7 +29,7 @@ export function generateTemplateSummary(previous: ContentState, current: Content
 	};
 
 	// Settings this version of the app does not know about yet still count as configuration.
-	const known = new Set(['styleId', 'dataModelId', 'page', 'sampleData']);
+	const known = new Set(['styleId', 'dataModelId', 'css', 'page', 'sampleData']);
 	const rest = (meta: unknown) =>
 		stableJson(
 			Object.fromEntries(
@@ -40,12 +41,9 @@ export function generateTemplateSummary(previous: ContentState, current: Content
 
 	return combineAspects('template', [
 		contentAspect('template', previous, current),
-		stableJson(a.page) === stableJson(b.page)
+		a.css === b.css
 			? null
-			: {
-					aspect: 'properties',
-					entry: { code: 'properties_updated', params: { resource: 'template' } }
-				},
+			: { aspect: 'template_styles', entry: { code: 'template_styles_updated' } },
 		reference('data_model', a.dataModelId, b.dataModelId, {
 			added: 'data_model_linked',
 			removed: 'data_model_unlinked',
