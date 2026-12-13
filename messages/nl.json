@@ -206,8 +206,6 @@
 	],
 	"dm_dropped_used_warning": "Sjablonen gebruiken deze velden, die in deze versie verwijderd of hernoemd zijn: {names}. Die sjablonen tonen lege waarden totdat ze zijn aangepast.",
 	"dm_dropped_used_confirm": "Ik begrijp het, toch opslaan",
-	"dm_view_fields": "Velden",
-	"dm_view_switch": "Weergave",
 	"dm_field_count": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],
@@ -218,7 +216,11 @@
 			}
 		}
 	],
-	"dm_tab_preview": "Formuliervoorbeeld",
+	"dm_tab_data": "Databasevelden",
+	"dm_tab_userinput": "Invoervelden",
+	"dm_field_sources": "Veldbronnen",
+	"dm_preview_form": "Formulier bekijken",
+	"dm_download_sample": "Voorbeelddata downloaden",
 	"dm_issue_count": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],

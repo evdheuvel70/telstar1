@@ -11,7 +11,6 @@
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
-	import Database from '@lucide/svelte/icons/database';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import GripVertical from '@lucide/svelte/icons/grip-vertical';
 	import Hash from '@lucide/svelte/icons/hash';
@@ -26,7 +25,6 @@
 	import TextAlignStart from '@lucide/svelte/icons/text-align-start';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import Type from '@lucide/svelte/icons/type';
-	import User from '@lucide/svelte/icons/user';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
@@ -36,22 +34,20 @@
 		fieldsByGroup,
 		type DataModelDefinition,
 		type FieldDefinition,
+		type FieldSource,
 		type GroupDefinition,
 		type Translatable,
 		type ValidationIssue
 	} from '#lib/data-models/definition.js';
-	import {
-		fieldSourceLabel,
-		fieldTypeLabel,
-		inputTypeLabel,
-		issueMessage
-	} from '#lib/data-models/messages.js';
+	import { fieldTypeLabel, inputTypeLabel, issueMessage } from '#lib/data-models/messages.js';
 	import { moveFieldTo, moveGroupTo, type FieldTarget } from '#lib/data-models/order.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
 
 	type Props = {
 		def: DataModelDefinition;
+		/** Only fields with this source are listed. Groups are shown for user input fields only. */
+		source: FieldSource;
 		/** Field whose side panel is open, highlighted in the list. */
 		activeFieldId?: string | null;
 		issuesFor: (id: string) => ValidationIssue[];
@@ -66,6 +62,7 @@
 
 	let {
 		def = $bindable(),
+		source,
 		activeFieldId = null,
 		issuesFor,
 		isUsed,
@@ -109,61 +106,86 @@
 
 	const collapsed = new SvelteSet<string>();
 
+	type FieldRow = {
+		kind: 'field';
+		key: string;
+		field: FieldDefinition;
+		/** Group of the section the field is in (also for the flat database field list). */
+		groupId: string | null;
+		/** Neighbours in the list, for Move up / Move down. */
+		prevId: string | null;
+		nextId: string | null;
+	};
 	type Row =
-		| {
-				kind: 'field';
-				key: string;
-				field: FieldDefinition;
-				groupId: string | null;
-				prevId: string | null;
-				nextId: string | null;
-		  }
+		| FieldRow
 		| { kind: 'group'; key: string; group: GroupDefinition; index: number; count: number }
 		| { kind: 'empty'; key: string; groupId: string };
 
 	const sections = $derived(fieldsByGroup(def));
+	const showGroups = $derived(source === 'userinput');
 
 	const rows = $derived.by(() => {
 		const out: Row[] = [];
 		sections.forEach((section, i) => {
 			const groupId = section.group?.id ?? null;
-			if (section.group) {
+			const fields = section.fields.filter((f) => f.source === source);
+			if (section.group && showGroups) {
 				out.push({
 					kind: 'group',
 					key: `g:${section.group.id}`,
 					group: section.group,
 					index: i - 1,
-					count: section.fields.length
+					count: fields.length
 				});
 				if (collapsed.has(section.group.id)) return;
-				if (section.fields.length === 0) {
+				if (fields.length === 0) {
 					out.push({ kind: 'empty', key: `e:${section.group.id}`, groupId: section.group.id });
 				}
 			}
-			section.fields.forEach((field, j) => {
+			for (const field of fields) {
 				out.push({
 					kind: 'field',
 					key: `f:${field.id}`,
 					field,
 					groupId,
-					prevId: section.fields[j - 1]?.id ?? null,
-					nextId: section.fields[j + 1]?.id ?? null
+					prevId: null,
+					nextId: null
 				});
-			});
+			}
+		});
+		// Neighbours: within the same group when groups are shown, else across the flat list.
+		const fieldRows = out.filter((r): r is FieldRow => r.kind === 'field');
+		fieldRows.forEach((r, i) => {
+			const prev = fieldRows[i - 1];
+			const next = fieldRows[i + 1];
+			r.prevId = prev && (!showGroups || prev.groupId === r.groupId) ? prev.field.id : null;
+			r.nextId = next && (!showGroups || next.groupId === r.groupId) ? next.field.id : null;
 		});
 		return out;
 	});
 
+	/** Target that puts a field right after the field `id` (in that field's section). */
+	function after(id: string): FieldTarget {
+		const section = sections.find((s) => s.fields.some((f) => f.id === id));
+		const fields = section?.fields ?? [];
+		const i = fields.findIndex((f) => f.id === id);
+		return { groupId: section?.group?.id ?? null, beforeId: fields[i + 1]?.id ?? null };
+	}
+
+	function groupOfField(id: string): string | null {
+		return def.fields.find((f) => f.id === id)?.groupId ?? null;
+	}
+
 	// ------------------------------------------------------------------ changes
 
-	function moveFieldBy(row: Extract<Row, { kind: 'field' }>, delta: -1 | 1) {
+	function moveFieldBy(row: FieldRow, delta: -1 | 1) {
 		if (delta < 0 && row.prevId) {
-			def = moveFieldTo(def, row.field.id, { groupId: row.groupId, beforeId: row.prevId });
+			def = moveFieldTo(def, row.field.id, {
+				groupId: groupOfField(row.prevId),
+				beforeId: row.prevId
+			});
 		} else if (delta > 0 && row.nextId) {
-			const section = sections.find((s) => (s.group?.id ?? null) === row.groupId);
-			const i = section?.fields.findIndex((f) => f.id === row.nextId) ?? -1;
-			const afterNext = section?.fields[i + 1]?.id ?? null;
-			def = moveFieldTo(def, row.field.id, { groupId: row.groupId, beforeId: afterNext });
+			def = moveFieldTo(def, row.field.id, after(row.nextId));
 		}
 	}
 
@@ -208,7 +230,7 @@
 	function lastRowKey(groupId: string): string {
 		const section = sections.find((s) => s.group?.id === groupId);
 		if (collapsed.has(groupId) || !section) return `g:${groupId}`;
-		const last = section.fields.at(-1);
+		const last = section.fields.filter((f) => f.source === source).at(-1);
 		return last ? `f:${last.id}` : `e:${groupId}`;
 	}
 
@@ -222,7 +244,7 @@
 			if (row.kind === 'field') {
 				return {
 					kind: 'field',
-					target: { groupId: row.groupId, beforeId: top ? row.field.id : row.nextId },
+					target: top ? { groupId: row.groupId, beforeId: row.field.id } : after(row.field.id),
 					line: { key: row.key, pos: top ? 'top' : 'bottom' }
 				};
 			}
@@ -251,6 +273,7 @@
 		}
 
 		// Dragging a group: it can only go between groups.
+		if (!showGroups) return null;
 		const groupId = groupOfRow(row);
 		if (groupId === null) {
 			const first = def.groups[0];
@@ -343,7 +366,6 @@
 			</Table.Head>
 			<Table.Head>{m.dm_field_name()}</Table.Head>
 			<Table.Head>{m.dm_field_label()}</Table.Head>
-			<Table.Head class="w-20 text-center">{m.dm_field_source()}</Table.Head>
 			<Table.Head class="w-24 text-center">{m.dm_col_required()}</Table.Head>
 			<Table.Head class="w-20 pr-3">
 				<span class="sr-only">{m.common_actions()}</span>
@@ -351,9 +373,9 @@
 		</Table.Row>
 	</Table.Header>
 	<Table.Body>
-		{#if def.fields.length === 0 && def.groups.length === 0}
+		{#if rows.length === 0}
 			<Table.Row class="hover:bg-transparent">
-				<Table.Cell colspan={6} class="py-10 text-center whitespace-normal text-muted-foreground">
+				<Table.Cell colspan={5} class="py-10 text-center whitespace-normal text-muted-foreground">
 					{m.dm_no_fields()}
 				</Table.Cell>
 			</Table.Row>
@@ -376,7 +398,7 @@
 					<Table.Cell class="pl-2">
 						{@render handle({ kind: 'group', id: group.id }, m.dm_drag_group())}
 					</Table.Cell>
-					<Table.Cell colspan={3}>
+					<Table.Cell colspan={2}>
 						<div class="flex min-w-0 items-center gap-2">
 							<button
 								type="button"
@@ -466,7 +488,7 @@
 					ondrop={onDrop}
 				>
 					<Table.Cell></Table.Cell>
-					<Table.Cell colspan={5} class="py-3 text-xs text-muted-foreground">
+					<Table.Cell colspan={4} class="py-3 text-xs text-muted-foreground">
 						<span class="pl-6">{m.dm_group_empty()}</span>
 					</Table.Cell>
 				</Table.Row>
@@ -490,7 +512,7 @@
 						{@render handle({ kind: 'field', id: field.id }, m.dm_drag_field())}
 					</Table.Cell>
 					<Table.Cell>
-						<div class={cn('flex min-w-0 items-center gap-2', row.groupId && 'pl-6')}>
+						<div class={cn('flex min-w-0 items-center gap-2', showGroups && row.groupId && 'pl-6')}>
 							{#snippet typeIconContent()}
 								<TypeIcon class="size-4 text-muted-foreground" aria-hidden="true" />
 								<span class="sr-only">{typeTooltip(field)}</span>
@@ -515,19 +537,6 @@
 						</div>
 					</Table.Cell>
 					<Table.Cell class="truncate">{t(field.label)}</Table.Cell>
-					<Table.Cell class="text-center">
-						<div class="flex justify-center">
-							{#snippet sourceContent()}
-								{#if field.source === 'userinput'}
-									<User class="size-4 text-muted-foreground" aria-hidden="true" />
-								{:else}
-									<Database class="size-4 text-muted-foreground" aria-hidden="true" />
-								{/if}
-								<span class="sr-only">{fieldSourceLabel[field.source]()}</span>
-							{/snippet}
-							{@render withTooltip(fieldSourceLabel[field.source](), sourceContent)}
-						</div>
-					</Table.Cell>
 					<Table.Cell class="text-center">
 						{#if field.required}
 							<Check class="mx-auto size-4" aria-hidden="true" />
