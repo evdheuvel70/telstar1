@@ -19,13 +19,16 @@
 </script>
 
 <header class="grid gap-1">
-	<Breadcrumb {crumbs} />
+	<Breadcrumb {crumbs} class="mb-4" />
 	<div class="flex flex-wrap items-start gap-3">
 		<div class="min-w-0 flex-1">
-			<!-- Baseline alignment keeps badges level with the title text. -->
-			<div class="flex min-h-9 flex-wrap items-baseline gap-2">
+			<div class="flex min-h-9 flex-wrap items-center gap-2">
 				<h1 class="text-2xl font-semibold tracking-tight">{title}</h1>
-				{@render badges?.()}
+				{#if badges}
+					<!-- Nudged down 2px: halfway between centring on the title's line box (too high)
+					     and sitting on its text baseline (too low). -->
+					<span class="flex translate-y-0.5 items-center gap-2">{@render badges()}</span>
+				{/if}
 			</div>
 			{#if description}
 				<p class="text-sm text-muted-foreground">{description}</p>
