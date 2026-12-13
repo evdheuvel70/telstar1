@@ -351,8 +351,12 @@
 			{/if}
 		{:else}
 			<!-- Section menu on the left (stacked on small screens), the section's fields on the right. -->
-			<div class="grid gap-4 md:grid-cols-[13rem_1fr] md:items-start">
-				<nav aria-label={m.tpl_prop_sections()}>
+			<!-- Settings-dialog layout: plain nav, one divider line, content without a box. -->
+			<div class="grid gap-4 md:min-h-96 md:grid-cols-[13rem_1fr] md:gap-0">
+				<nav
+					aria-label={m.tpl_prop_sections()}
+					class="border-b pb-3 md:border-r md:border-b-0 md:pr-4 md:pb-0"
+				>
 					<ul class="flex gap-1 md:flex-col">
 						{#each propertySections as section (section.id)}
 							<li>
@@ -369,82 +373,78 @@
 						{/each}
 					</ul>
 				</nav>
-				<Card.Root>
-					<Card.Header>
-						<Card.Title>
-							{propertySections.find((x) => x.id === propertySection)?.label()}
-						</Card.Title>
-					</Card.Header>
-					<Card.Content class="grid max-w-2xl gap-6">
-						{#if propertySection === 'layout'}
-							<div class="grid gap-2">
-								<Label for="tpl-size">{m.tpl_prop_page_size()}</Label>
-								<NativeSelect id="tpl-size" bind:value={meta.page.size} class="w-48">
-									{#each pageSizeList as size (size)}
-										<option value={size}>{size}</option>
-									{/each}
-								</NativeSelect>
-							</div>
-							<fieldset class="grid gap-3">
-								<legend class="mb-2 text-sm font-medium">{m.tpl_prop_margins()}</legend>
-								<label class="flex items-center gap-2 text-sm">
-									<input
-										type="checkbox"
-										checked={sameMargins}
-										onchange={(e) => toggleSameMargins(e.currentTarget.checked)}
-										class="accent-primary"
-									/>
-									{m.tpl_prop_margins_same()}
-								</label>
-								<div class="grid max-w-md grid-cols-2 gap-3 xl:max-w-none xl:grid-cols-4">
-									{#each sameMargins ? (['top'] as const) : marginSides as side (side)}
-										<div class="grid gap-1.5">
-											<Label for="tpl-margin-{side}" class="text-xs text-muted-foreground">
-												{sameMargins ? m.tpl_margin_all() : marginLabel[side]()}
-											</Label>
-											<div class="flex items-center gap-2">
-												<Input
-													id="tpl-margin-{side}"
-													type="number"
-													min={0}
-													max={MAX_MARGIN}
-													step={0.5}
-													value={meta.page.margins[side]}
-													oninput={(e: Event) =>
-														setMargin(side, (e.currentTarget as HTMLInputElement).value)}
-													class="w-24 min-w-0"
-												/>
-												<span class="shrink-0 text-sm text-muted-foreground">mm</span>
-											</div>
+				<div class="grid max-w-2xl content-start gap-6 md:pl-8">
+					<h2 class="font-semibold">
+						{propertySections.find((x) => x.id === propertySection)?.label()}
+					</h2>
+					{#if propertySection === 'layout'}
+						<div class="grid gap-2">
+							<Label for="tpl-size">{m.tpl_prop_page_size()}</Label>
+							<NativeSelect id="tpl-size" bind:value={meta.page.size} class="w-48">
+								{#each pageSizeList as size (size)}
+									<option value={size}>{size}</option>
+								{/each}
+							</NativeSelect>
+						</div>
+						<fieldset class="grid gap-3">
+							<legend class="mb-2 text-sm font-medium">{m.tpl_prop_margins()}</legend>
+							<label class="flex items-center gap-2 text-sm">
+								<input
+									type="checkbox"
+									checked={sameMargins}
+									onchange={(e) => toggleSameMargins(e.currentTarget.checked)}
+									class="accent-primary"
+								/>
+								{m.tpl_prop_margins_same()}
+							</label>
+							<div class="grid max-w-md grid-cols-2 gap-3 xl:max-w-none xl:grid-cols-4">
+								{#each sameMargins ? (['top'] as const) : marginSides as side (side)}
+									<div class="grid gap-1.5">
+										<Label for="tpl-margin-{side}" class="text-xs text-muted-foreground">
+											{sameMargins ? m.tpl_margin_all() : marginLabel[side]()}
+										</Label>
+										<div class="flex items-center gap-2">
+											<Input
+												id="tpl-margin-{side}"
+												type="number"
+												min={0}
+												max={MAX_MARGIN}
+												step={0.5}
+												value={meta.page.margins[side]}
+												oninput={(e: Event) =>
+													setMargin(side, (e.currentTarget as HTMLInputElement).value)}
+												class="w-24 min-w-0"
+											/>
+											<span class="shrink-0 text-sm text-muted-foreground">mm</span>
 										</div>
-									{/each}
-								</div>
-							</fieldset>
-						{:else}
-							<div class="grid gap-2">
-								<Label for="tpl-style">{m.tpl_prop_style()}</Label>
-								<NativeSelect id="tpl-style" bind:value={meta.styleId}>
-									<option value={null}>{m.tpl_prop_none()}</option>
-									{#each data.template.styles as o (o.id)}
-										<option value={o.id}>{o.label}</option>
-									{/each}
-								</NativeSelect>
-								<p class="text-xs text-muted-foreground">{m.tpl_prop_style_hint()}</p>
+									</div>
+								{/each}
 							</div>
-							<div class="grid gap-2">
-								<Label for="tpl-model">{m.tpl_prop_data_model()}</Label>
-								<NativeSelect id="tpl-model" bind:value={meta.dataModelId}>
-									<option value={null}>{m.tpl_prop_none()}</option>
-									{#each data.template.dataModels as o (o.id)}
-										<option value={o.id}>{o.label}</option>
-									{/each}
-								</NativeSelect>
-								<p class="text-xs text-muted-foreground">{m.tpl_prop_data_model_hint()}</p>
-							</div>
-						{/if}
-						<p class="text-xs text-muted-foreground">{m.tpl_prop_versioned_hint()}</p>
-					</Card.Content>
-				</Card.Root>
+						</fieldset>
+					{:else}
+						<div class="grid gap-2">
+							<Label for="tpl-style">{m.tpl_prop_style()}</Label>
+							<NativeSelect id="tpl-style" bind:value={meta.styleId}>
+								<option value={null}>{m.tpl_prop_none()}</option>
+								{#each data.template.styles as o (o.id)}
+									<option value={o.id}>{o.label}</option>
+								{/each}
+							</NativeSelect>
+							<p class="text-xs text-muted-foreground">{m.tpl_prop_style_hint()}</p>
+						</div>
+						<div class="grid gap-2">
+							<Label for="tpl-model">{m.tpl_prop_data_model()}</Label>
+							<NativeSelect id="tpl-model" bind:value={meta.dataModelId}>
+								<option value={null}>{m.tpl_prop_none()}</option>
+								{#each data.template.dataModels as o (o.id)}
+									<option value={o.id}>{o.label}</option>
+								{/each}
+							</NativeSelect>
+							<p class="text-xs text-muted-foreground">{m.tpl_prop_data_model_hint()}</p>
+						</div>
+					{/if}
+					<p class="text-xs text-muted-foreground">{m.tpl_prop_versioned_hint()}</p>
+				</div>
 			</div>
 		{/if}
 	{:else}
