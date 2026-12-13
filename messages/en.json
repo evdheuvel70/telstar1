@@ -159,21 +159,16 @@
 	"dm_details": "Details",
 	"dm_details_text": "Name, description and folder. Changing these does not create a new version.",
 	"dm_history": "Version history",
-	"dm_history_hint": "Versions are never changed or deleted. Restoring saves the old contents as a new version.",
+	"dm_history_hint": "The content of a version never changes; only its comment can be added or edited. Restoring saves the old contents as a new version.",
 	"dm_sample_csv": "Sample CSV",
 	"dm_sample_csv_hint": "Recipient fields of the saved version, with two example rows.",
 	"dm_sample_csv_saved_only": "You have unsaved changes. The download uses the last saved version.",
 	"dm_sample_csv_comma": "Comma separated",
 	"dm_sample_csv_semicolon": "Semicolon separated (Dutch Excel)",
 	"dm_save_version": "Save version",
-	"dm_save_title": "Save as version {version}",
-	"dm_save_text": "Saving creates a new version. Earlier versions stay available in the history.",
 	"dm_save_blocked": "Fix these problems before saving:",
-	"dm_saved_message": "Saved as version {version}.",
 	"dm_unsaved": "Unsaved changes",
 	"dm_unsaved_confirm": "You have unsaved changes. Leave this page and lose them?",
-	"dm_change_note": "Change note",
-	"dm_change_note_placeholder": "Optional: what changed and why",
 	"dm_changes_added": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],
@@ -201,16 +196,6 @@
 			"match": {
 				"countPlural=one": "{count} field changed",
 				"countPlural=other": "{count} fields changed"
-			}
-		}
-	],
-	"dm_changes_groups": [
-		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
-			"match": {
-				"countPlural=one": "{count} group change",
-				"countPlural=other": "{count} group changes"
 			}
 		}
 	],
@@ -475,5 +460,151 @@
 	"content_compare_content": "Content",
 	"tpl_prop_sections": "Property sections",
 	"tpl_section_layout": "Page layout",
-	"tpl_section_resources": "Links"
+	"tpl_section_resources": "Links",
+	"vs_saved_toast": "Version {version} saved successfully.",
+	"vs_add_comment": "Add comment",
+	"vs_edit_comment": "Edit comment",
+	"vs_comment_title": "Add version comment",
+	"vs_comment_edit_title": "Edit version comment",
+	"vs_comment_text": "Add a comment to version {version} to explain the purpose of your changes.",
+	"vs_comment_label": "Comment",
+	"vs_comment_placeholder": "Describe why these changes were made…",
+	"vs_save_comment": "Save comment",
+	"vs_comment_saved": "Comment saved for version {version}.",
+	"vs_comment_error": "The comment could not be saved. Please try again.",
+	"vs_comment_forbidden": "You are not allowed to change comments here.",
+	"vs_col_changes": "Changes",
+	"vs_version_actions": "Actions for version {version}",
+	"vs_notifications": "Notifications",
+	"vs_dismiss": "Dismiss",
+	"vs_save_blocked_title": "This version cannot be saved yet",
+	"vs_confirm_title": "Save version {version}?",
+	"vs_save_failed": "Version not saved",
+	"vs_sum_initial": "Initial version",
+	"vs_sum_restored": "Restored version {version}",
+	"vs_sum_fallback_data_model": "Updated data model",
+	"vs_sum_fallback_template": "Updated template",
+	"vs_sum_fallback_snippet": "Updated snippet",
+	"vs_sum_fallback_style": "Updated stylesheet",
+	"vs_sum_fallback_media": "Updated media",
+	"vs_sum_fallback_attachment": "Updated attachment",
+	"vs_sum_updated_aspects": "Updated {resource} {aspects}",
+	"vs_noun_template": "template",
+	"vs_noun_snippet": "snippet",
+	"vs_noun_style": "stylesheet",
+	"vs_noun_media": "media",
+	"vs_noun_attachment": "attachment",
+	"vs_noun_data_model": "data model",
+	"vs_aspect_content": "content",
+	"vs_aspect_properties": "properties",
+	"vs_aspect_configuration": "configuration",
+	"vs_aspect_style_ref": "stylesheet reference",
+	"vs_aspect_data_model": "data model",
+	"vs_aspect_alt_text": "alternative text",
+	"vs_aspect_file_name": "file name",
+	"vs_sum_content_template": "Updated template content",
+	"vs_sum_content_snippet": "Updated snippet content",
+	"vs_sum_content_style": "Updated stylesheet content",
+	"vs_sum_properties_template": "Updated template properties",
+	"vs_sum_properties_snippet": "Updated snippet properties",
+	"vs_sum_properties_style": "Updated stylesheet properties",
+	"vs_sum_properties_media": "Updated media properties",
+	"vs_sum_properties_attachment": "Updated attachment properties",
+	"vs_sum_config_template": "Updated template configuration",
+	"vs_sum_config_snippet": "Updated snippet configuration",
+	"vs_sum_config_style": "Updated stylesheet configuration",
+	"vs_sum_data_model_linked": "Linked a data model",
+	"vs_sum_data_model_unlinked": "Removed data model link",
+	"vs_sum_data_model_changed": "Changed associated data model",
+	"vs_sum_style_ref_added": "Added stylesheet reference",
+	"vs_sum_style_ref_removed": "Removed stylesheet reference",
+	"vs_sum_style_ref_changed": "Changed stylesheet reference",
+	"vs_sum_replaced_image": "Replaced image",
+	"vs_sum_replaced_media": "Replaced media file",
+	"vs_sum_replaced_attachment": "Replaced attachment",
+	"vs_sum_replaced_image_updated": "Replaced image and updated properties",
+	"vs_sum_replaced_media_updated": "Replaced media file and updated properties",
+	"vs_sum_replaced_attachment_updated": "Replaced attachment and updated properties",
+	"vs_sum_alt_text_updated": "Updated alternative text",
+	"vs_sum_attachment_renamed": "Renamed attachment",
+	"vs_sum_field_added": "Added field “{name}”",
+	"vs_sum_field_removed": "Removed field “{name}”",
+	"vs_sum_field_renamed": "Renamed field “{from}” to “{to}”",
+	"vs_sum_field_label": "Updated label for “{name}”",
+	"vs_sum_field_type": "Changed “{name}” from {from} to {to}",
+	"vs_sum_field_required": "Made “{name}” required",
+	"vs_sum_field_optional": "Made “{name}” optional",
+	"vs_sum_field_source": "Moved “{name}” to {source}",
+	"vs_sum_field_group": "Moved “{name}” to group “{group}”",
+	"vs_sum_field_ungrouped": "Moved “{name}” out of its group",
+	"vs_sum_field_options": "Updated list options for “{name}”",
+	"vs_sum_field_default": "Changed default value of “{name}”",
+	"vs_sum_field_config": "Updated settings of “{name}”",
+	"vs_sum_field_modified": "Modified field “{name}”",
+	"vs_sum_fields_reordered": "Reordered fields",
+	"vs_sum_group_added": "Added group “{name}”",
+	"vs_sum_group_removed": "Removed group “{name}”",
+	"vs_sum_group_renamed": "Renamed group “{from}” to “{to}”",
+	"vs_sum_group_modified": "Updated group “{name}”",
+	"vs_sum_groups_reordered": "Reordered groups",
+	"vs_sum_fields_added": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Added {count} field",
+				"countPlural=other": "Added {count} fields"
+			}
+		}
+	],
+	"vs_sum_fields_removed": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Removed {count} field",
+				"countPlural=other": "Removed {count} fields"
+			}
+		}
+	],
+	"vs_sum_fields_modified": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Modified {count} field",
+				"countPlural=other": "Modified {count} fields"
+			}
+		}
+	],
+	"vs_sum_groups_added": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Added {count} group",
+				"countPlural=other": "Added {count} groups"
+			}
+		}
+	],
+	"vs_sum_groups_removed": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Removed {count} group",
+				"countPlural=other": "Removed {count} groups"
+			}
+		}
+	],
+	"vs_sum_groups_modified": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Modified {count} group",
+				"countPlural=other": "Modified {count} groups"
+			}
+		}
+	]
 }

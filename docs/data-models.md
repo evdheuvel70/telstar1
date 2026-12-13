@@ -118,8 +118,8 @@ Export downloads the last saved version (or `?version=N`) as:
 Import never saves on its own. After a preview (field and group counts, and how many fields
 are added, removed or changed compared with the editor), the file's fields replace the
 fields in the editor as unsaved changes. **Save version** then runs the usual checks
-(validation, warning about removed or renamed fields that templates use), with the change
-note prefilled as "Imported from <file>". Name, description and folder are not imported.
+(validation, warning about removed or renamed fields that templates use), with the
+comment "Imported from <file>" on the version it is saved as. Name, description and folder are not imported.
 Field ids are kept, so importing an export of the same model is compared field by field;
 a file from another model shows as fields removed and added.
 

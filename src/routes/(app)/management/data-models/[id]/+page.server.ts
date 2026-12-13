@@ -4,6 +4,7 @@ import { parseDefinition, sortFields, validateDefinition } from '#lib/data-model
 import { requireTenantPrivilege } from '#lib/server/context.js';
 import { loadModel, loadVersion, userNames } from '#lib/server/data-models/load.js';
 import { templatesUsingModel } from '#lib/server/data-models/usage.js';
+import { summaryForSave } from '#lib/server/versioning.js';
 import type { Json } from '#lib/database.types.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -29,7 +30,6 @@ export const load: PageServerLoad = async ({ locals, cookies, params }) => {
 		version: {
 			versionNo: version.version_no,
 			definition: version.definition,
-			note: version.note,
 			createdAt: version.created_at,
 			createdBy: version.created_by ? (names[version.created_by] ?? null) : null
 		},
@@ -83,11 +83,22 @@ export const actions = {
 			}
 		}
 
+		// What changed since the latest version (the one the editor started from; if someone else
+		// saved meanwhile, the save below is refused as a conflict anyway).
+		const changeSummary = summaryForSave(
+			'data_model',
+			latest ? sortFields(latest.definition) : null,
+			definition,
+			{ defaultLocale: tenant.defaultLocale }
+		);
+
 		const { data, error: err } = await locals.supabase.rpc('save_data_model_version', {
 			p_model_id: model.id,
 			p_definition: definition as unknown as Json,
-			p_note: str(form, 'note').slice(0, 500),
-			p_base_version_no: baseVersionNo
+			p_base_version_no: baseVersionNo,
+			p_change_summary: changeSummary,
+			// Only set when the save follows a JSON import ("Imported from <file>").
+			p_comment: str(form, 'comment').slice(0, 1000)
 		});
 		if (err) {
 			if (err.code === '40001') return fail(409, { action: 'save' as const, error: 'conflict' });

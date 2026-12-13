@@ -25,7 +25,7 @@ export async function loadItem(supabase: Client, tenantId: string, kind: Content
 export async function loadVersion(supabase: Client, itemId: string, versionNo?: number) {
 	let query = supabase
 		.from('content_versions')
-		.select('id, version_no, body, meta, note, created_by, created_at')
+		.select('id, version_no, body, meta, comment, change_summary, created_by, created_at')
 		.eq('item_id', itemId);
 	query =
 		versionNo === undefined

@@ -35,6 +35,7 @@
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
+	import { notifyVersionSaved } from '#lib/components/versioning/index.js';
 	import { compareDefinitions, droppedFieldNames } from '#lib/data-models/compare.js';
 	import { parseDataModelExport } from '#lib/data-models/export.js';
 	import {
@@ -161,7 +162,8 @@
 		def = clone(sortFields(importResult.definition));
 		fieldDraft = null;
 		groupDraft = null;
-		saveNote = m.dm_import_note({ file: importFileName });
+		// Kept as the comment of the next saved version, as before.
+		importComment = m.dm_import_note({ file: importFileName });
 		importOpen = false;
 		importResult = null;
 	}
@@ -349,8 +351,11 @@
 
 	// ------------------------------------------------------------------- saving
 
-	let saveOpen = $state(false);
-	let saveNote = $state('');
+	// Save version saves straight away. The dialog below only opens when the save cannot go
+	// ahead as is: validation problems, or removing fields that templates use.
+	let saveCheckOpen = $state(false);
+	let saveForm: HTMLFormElement | null = $state(null);
+	let importComment = $state('');
 	let detailsOpen = $state(false);
 	let moveOpen = $state(false);
 	let deleteOpen = $state(false);
@@ -358,24 +363,24 @@
 	let confirmDropped = $state(false);
 	let previewLocale = $state(getLocale() as string);
 
-	const changes = $derived(compareDefinitions(saved, def));
-	const changeCounts = $derived({
-		added: changes.fields.filter((c) => c.kind === 'added').length,
-		removed: changes.fields.filter((c) => c.kind === 'removed').length,
-		changed: changes.fields.filter((c) => c.kind === 'changed').length,
-		groups: changes.groups.length
-	});
 	const droppedUsed = $derived(
 		droppedFieldNames(saved, def).filter((n) => usedNames.has(n.toLowerCase()))
 	);
 	const serverDropped = $derived(
 		form && 'dropped' in form && Array.isArray(form.dropped) ? (form.dropped as string[]) : []
 	);
-	const savedVersionNo = $derived(
-		form && 'savedVersionNo' in form && typeof form.savedVersionNo === 'number'
-			? form.savedVersionNo
-			: null
+	const needsConfirm = $derived(
+		(droppedUsed.length > 0 || serverDropped.length > 0) && !confirmDropped
 	);
+
+	function saveVersion() {
+		if (!dirty || saving) return;
+		if (issues.length || needsConfirm) {
+			saveCheckOpen = true;
+			return;
+		}
+		saveForm?.requestSubmit();
+	}
 
 	const saveError = $derived(formErrorMessage(form, 'save'));
 	const moveError = $derived(formErrorMessage(form, 'move'));
@@ -408,7 +413,7 @@
 			{/if}
 		{/snippet}
 		{#snippet actions()}
-			<Button onclick={() => ((confirmDropped = false), (saveOpen = true))} disabled={!dirty}>
+			<Button onclick={() => ((confirmDropped = false), saveVersion())} disabled={!dirty || saving}>
 				<Save />
 				{m.dm_save_version()}
 			</Button>
@@ -473,12 +478,13 @@
 		{/snippet}
 	</PageHeader>
 
-	{#if savedVersionNo !== null && !dirty}
+	{#if saveError && !saveCheckOpen}
 		<div
-			role="status"
-			class="rounded-md border border-emerald-600/30 bg-emerald-600/5 px-4 py-3 text-sm text-emerald-800 dark:text-emerald-300"
+			role="alert"
+			class="rounded-md border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive"
 		>
-			{m.dm_saved_message({ version: savedVersionNo })}
+			<span class="font-medium">{m.vs_save_failed()}:</span>
+			{saveError}
 		</div>
 	{/if}
 
@@ -839,43 +845,57 @@
 	</Dialog.Content>
 </Dialog.Root>
 
-<!-- Save as new version -->
-<Dialog.Root bind:open={saveOpen}>
-	<Dialog.Content class="sm:max-w-xl">
-		<form
-			method="POST"
-			action="?/save"
-			class="grid gap-4"
-			use:enhance={() => {
-				saving = true;
-				return async ({ result, update }) => {
-					await update({ reset: false, invalidateAll: false });
-					if (result.type === 'success') {
-						await invalidateAll();
-						def = clone(sortFields(data.version.definition));
-						loadedVersion = data.version.versionNo;
-						saveNote = '';
-						saveOpen = false;
-					}
-					saving = false;
-				};
-			}}
-		>
-			<Dialog.Header>
-				<Dialog.Title>{m.dm_save_title({ version: data.version.versionNo + 1 })}</Dialog.Title>
-				<Dialog.Description>{m.dm_save_text()}</Dialog.Description>
-			</Dialog.Header>
+<!-- Save version: submitted by the Save version button (no dialog), or from the check below. -->
+<form
+	bind:this={saveForm}
+	method="POST"
+	action="?/save"
+	hidden
+	use:enhance={() => {
+		saving = true;
+		return async ({ result, update }) => {
+			await update({ reset: false, invalidateAll: false });
+			if (result.type === 'success') {
+				await invalidateAll();
+				def = clone(sortFields(data.version.definition));
+				loadedVersion = data.version.versionNo;
+				importComment = '';
+				confirmDropped = false;
+				saveCheckOpen = false;
+				const no = result.data?.savedVersionNo;
+				if (typeof no === 'number') {
+					notifyVersionSaved({
+						resourceType: 'data_model',
+						resourceId: data.model.id,
+						versionNo: no
+					});
+				}
+			} else if (result.type === 'failure' && result.data?.error === 'in_use') {
+				// Templates use fields this save removes or renames: ask first.
+				confirmDropped = false;
+				saveCheckOpen = true;
+			}
+			saving = false;
+		};
+	}}
+>
+	<input type="hidden" name="definition" value={JSON.stringify(def)} />
+	<input type="hidden" name="baseVersionNo" value={data.version.versionNo} />
+	<input type="hidden" name="confirmDropped" value={confirmDropped ? '1' : '0'} />
+	<input type="hidden" name="comment" value={importComment} />
+</form>
 
-			<ul class="grid gap-1 text-sm">
-				{#if changeCounts.added}<li>{m.dm_changes_added({ count: changeCounts.added })}</li>{/if}
-				{#if changeCounts.removed}<li>
-						{m.dm_changes_removed({ count: changeCounts.removed })}
-					</li>{/if}
-				{#if changeCounts.changed}<li>
-						{m.dm_changes_changed({ count: changeCounts.changed })}
-					</li>{/if}
-				{#if changeCounts.groups}<li>{m.dm_changes_groups({ count: changeCounts.groups })}</li>{/if}
-			</ul>
+<!-- Only when saving cannot go ahead as is: problems to fix, or fields in use to confirm. -->
+<Dialog.Root bind:open={saveCheckOpen}>
+	<Dialog.Content class="sm:max-w-xl">
+		<div class="grid gap-4">
+			<Dialog.Header>
+				<Dialog.Title>
+					{issues.length
+						? m.vs_save_blocked_title()
+						: m.vs_confirm_title({ version: data.version.versionNo + 1 })}
+				</Dialog.Title>
+			</Dialog.Header>
 
 			{#if issues.length}
 				<div
@@ -888,9 +908,7 @@
 						<p>{f ? `${f.name || m.dm_unnamed_field()}: ` : ''}{issueMessage(issue)}</p>
 					{/each}
 				</div>
-			{/if}
-
-			{#if droppedUsed.length || serverDropped.length}
+			{:else if droppedUsed.length || serverDropped.length}
 				<div
 					class="grid gap-2 rounded-md border border-amber-500/50 bg-amber-500/5 px-3 py-2 text-sm"
 				>
@@ -907,37 +925,21 @@
 				</div>
 			{/if}
 
-			<div class="grid gap-2">
-				<Label for="save-note">{m.dm_change_note()}</Label>
-				<Textarea
-					id="save-note"
-					name="note"
-					bind:value={saveNote}
-					rows={3}
-					maxlength={500}
-					placeholder={m.dm_change_note_placeholder()}
-				/>
-			</div>
-			<input type="hidden" name="definition" value={JSON.stringify(def)} />
-			<input type="hidden" name="baseVersionNo" value={data.version.versionNo} />
-			<input type="hidden" name="confirmDropped" value={confirmDropped ? '1' : '0'} />
-
 			{#if saveError}
 				<p role="alert" class="text-sm text-destructive">{saveError}</p>
 			{/if}
 
 			<Dialog.Footer>
-				<Button variant="outline" onclick={() => (saveOpen = false)}>{m.common_cancel()}</Button>
-				<Button
-					type="submit"
-					disabled={saving ||
-						issues.length > 0 ||
-						((droppedUsed.length > 0 || serverDropped.length > 0) && !confirmDropped)}
-				>
-					{m.dm_save_version()}
+				<Button variant="outline" onclick={() => (saveCheckOpen = false)}>
+					{issues.length ? m.common_close() : m.common_cancel()}
 				</Button>
+				{#if !issues.length}
+					<Button onclick={() => saveForm?.requestSubmit()} disabled={saving || needsConfirm}>
+						{m.dm_save_version()}
+					</Button>
+				{/if}
 			</Dialog.Footer>
-		</form>
+		</div>
 	</Dialog.Content>
 </Dialog.Root>
 

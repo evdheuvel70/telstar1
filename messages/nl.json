@@ -159,21 +159,16 @@
 	"dm_details": "Details",
 	"dm_details_text": "Naam, omschrijving en map. Wijzigen maakt geen nieuwe versie aan.",
 	"dm_history": "Versiegeschiedenis",
-	"dm_history_hint": "Versies worden nooit gewijzigd of verwijderd. Terugzetten slaat de oude inhoud op als nieuwe versie.",
+	"dm_history_hint": "De inhoud van een versie verandert nooit; alleen de opmerking kan worden toegevoegd of bewerkt. Terugzetten slaat de oude inhoud op als nieuwe versie.",
 	"dm_sample_csv": "Voorbeeld-CSV",
 	"dm_sample_csv_hint": "Ontvangervelden van de opgeslagen versie, met twee voorbeeldregels.",
 	"dm_sample_csv_saved_only": "Je hebt niet-opgeslagen wijzigingen. De download gebruikt de laatst opgeslagen versie.",
 	"dm_sample_csv_comma": "Gescheiden door komma's",
 	"dm_sample_csv_semicolon": "Gescheiden door puntkomma's (Nederlandse Excel)",
 	"dm_save_version": "Versie opslaan",
-	"dm_save_title": "Opslaan als versie {version}",
-	"dm_save_text": "Opslaan maakt een nieuwe versie aan. Eerdere versies blijven beschikbaar in de geschiedenis.",
 	"dm_save_blocked": "Herstel deze problemen voordat je opslaat:",
-	"dm_saved_message": "Opgeslagen als versie {version}.",
 	"dm_unsaved": "Niet opgeslagen",
 	"dm_unsaved_confirm": "Je hebt niet-opgeslagen wijzigingen. Pagina verlaten en wijzigingen kwijtraken?",
-	"dm_change_note": "Toelichting",
-	"dm_change_note_placeholder": "Optioneel: wat is er gewijzigd en waarom",
 	"dm_changes_added": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],
@@ -201,16 +196,6 @@
 			"match": {
 				"countPlural=one": "{count} veld gewijzigd",
 				"countPlural=other": "{count} velden gewijzigd"
-			}
-		}
-	],
-	"dm_changes_groups": [
-		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
-			"match": {
-				"countPlural=one": "{count} groepswijziging",
-				"countPlural=other": "{count} groepswijzigingen"
 			}
 		}
 	],
@@ -475,5 +460,151 @@
 	"content_compare_content": "Inhoud",
 	"tpl_prop_sections": "Onderdelen van de eigenschappen",
 	"tpl_section_layout": "Paginaopmaak",
-	"tpl_section_resources": "Koppelingen"
+	"tpl_section_resources": "Koppelingen",
+	"vs_saved_toast": "Versie {version} is opgeslagen.",
+	"vs_add_comment": "Opmerking toevoegen",
+	"vs_edit_comment": "Opmerking bewerken",
+	"vs_comment_title": "Opmerking bij versie toevoegen",
+	"vs_comment_edit_title": "Opmerking bij versie bewerken",
+	"vs_comment_text": "Voeg een opmerking toe aan versie {version} om het doel van je wijzigingen toe te lichten.",
+	"vs_comment_label": "Opmerking",
+	"vs_comment_placeholder": "Beschrijf waarom deze wijzigingen zijn gemaakt…",
+	"vs_save_comment": "Opmerking opslaan",
+	"vs_comment_saved": "Opmerking bij versie {version} opgeslagen.",
+	"vs_comment_error": "De opmerking kon niet worden opgeslagen. Probeer het opnieuw.",
+	"vs_comment_forbidden": "Je mag hier geen opmerkingen wijzigen.",
+	"vs_col_changes": "Wijzigingen",
+	"vs_version_actions": "Acties voor versie {version}",
+	"vs_notifications": "Meldingen",
+	"vs_dismiss": "Sluiten",
+	"vs_save_blocked_title": "Deze versie kan nog niet worden opgeslagen",
+	"vs_confirm_title": "Versie {version} opslaan?",
+	"vs_save_failed": "Versie niet opgeslagen",
+	"vs_sum_initial": "Eerste versie",
+	"vs_sum_restored": "Versie {version} teruggezet",
+	"vs_sum_fallback_data_model": "Datamodel bijgewerkt",
+	"vs_sum_fallback_template": "Sjabloon bijgewerkt",
+	"vs_sum_fallback_snippet": "Tekstblok bijgewerkt",
+	"vs_sum_fallback_style": "Stijl bijgewerkt",
+	"vs_sum_fallback_media": "Media bijgewerkt",
+	"vs_sum_fallback_attachment": "Bijlage bijgewerkt",
+	"vs_sum_updated_aspects": "{aspects} van {resource} bijgewerkt",
+	"vs_noun_template": "sjabloon",
+	"vs_noun_snippet": "tekstblok",
+	"vs_noun_style": "stijl",
+	"vs_noun_media": "media",
+	"vs_noun_attachment": "bijlage",
+	"vs_noun_data_model": "datamodel",
+	"vs_aspect_content": "inhoud",
+	"vs_aspect_properties": "eigenschappen",
+	"vs_aspect_configuration": "configuratie",
+	"vs_aspect_style_ref": "stijlkoppeling",
+	"vs_aspect_data_model": "datamodel",
+	"vs_aspect_alt_text": "alternatieve tekst",
+	"vs_aspect_file_name": "bestandsnaam",
+	"vs_sum_content_template": "Inhoud van sjabloon bijgewerkt",
+	"vs_sum_content_snippet": "Inhoud van tekstblok bijgewerkt",
+	"vs_sum_content_style": "Inhoud van stijl bijgewerkt",
+	"vs_sum_properties_template": "Eigenschappen van sjabloon bijgewerkt",
+	"vs_sum_properties_snippet": "Eigenschappen van tekstblok bijgewerkt",
+	"vs_sum_properties_style": "Eigenschappen van stijl bijgewerkt",
+	"vs_sum_properties_media": "Eigenschappen van media bijgewerkt",
+	"vs_sum_properties_attachment": "Eigenschappen van bijlage bijgewerkt",
+	"vs_sum_config_template": "Configuratie van sjabloon bijgewerkt",
+	"vs_sum_config_snippet": "Configuratie van tekstblok bijgewerkt",
+	"vs_sum_config_style": "Configuratie van stijl bijgewerkt",
+	"vs_sum_data_model_linked": "Datamodel gekoppeld",
+	"vs_sum_data_model_unlinked": "Koppeling met datamodel verwijderd",
+	"vs_sum_data_model_changed": "Gekoppeld datamodel gewijzigd",
+	"vs_sum_style_ref_added": "Stijlkoppeling toegevoegd",
+	"vs_sum_style_ref_removed": "Stijlkoppeling verwijderd",
+	"vs_sum_style_ref_changed": "Stijlkoppeling gewijzigd",
+	"vs_sum_replaced_image": "Afbeelding vervangen",
+	"vs_sum_replaced_media": "Mediabestand vervangen",
+	"vs_sum_replaced_attachment": "Bijlage vervangen",
+	"vs_sum_replaced_image_updated": "Afbeelding vervangen en eigenschappen bijgewerkt",
+	"vs_sum_replaced_media_updated": "Mediabestand vervangen en eigenschappen bijgewerkt",
+	"vs_sum_replaced_attachment_updated": "Bijlage vervangen en eigenschappen bijgewerkt",
+	"vs_sum_alt_text_updated": "Alternatieve tekst bijgewerkt",
+	"vs_sum_attachment_renamed": "Bijlage hernoemd",
+	"vs_sum_field_added": "Veld “{name}” toegevoegd",
+	"vs_sum_field_removed": "Veld “{name}” verwijderd",
+	"vs_sum_field_renamed": "Veld “{from}” hernoemd naar “{to}”",
+	"vs_sum_field_label": "Label van “{name}” bijgewerkt",
+	"vs_sum_field_type": "Type van “{name}” gewijzigd van {from} naar {to}",
+	"vs_sum_field_required": "“{name}” verplicht gemaakt",
+	"vs_sum_field_optional": "“{name}” optioneel gemaakt",
+	"vs_sum_field_source": "“{name}” verplaatst naar {source}",
+	"vs_sum_field_group": "“{name}” verplaatst naar groep “{group}”",
+	"vs_sum_field_ungrouped": "“{name}” uit de groep gehaald",
+	"vs_sum_field_options": "Keuzeopties van “{name}” bijgewerkt",
+	"vs_sum_field_default": "Standaardwaarde van “{name}” gewijzigd",
+	"vs_sum_field_config": "Instellingen van “{name}” bijgewerkt",
+	"vs_sum_field_modified": "Veld “{name}” gewijzigd",
+	"vs_sum_fields_reordered": "Volgorde van velden gewijzigd",
+	"vs_sum_group_added": "Groep “{name}” toegevoegd",
+	"vs_sum_group_removed": "Groep “{name}” verwijderd",
+	"vs_sum_group_renamed": "Groep “{from}” hernoemd naar “{to}”",
+	"vs_sum_group_modified": "Groep “{name}” bijgewerkt",
+	"vs_sum_groups_reordered": "Volgorde van groepen gewijzigd",
+	"vs_sum_fields_added": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} veld toegevoegd",
+				"countPlural=other": "{count} velden toegevoegd"
+			}
+		}
+	],
+	"vs_sum_fields_removed": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} veld verwijderd",
+				"countPlural=other": "{count} velden verwijderd"
+			}
+		}
+	],
+	"vs_sum_fields_modified": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} veld gewijzigd",
+				"countPlural=other": "{count} velden gewijzigd"
+			}
+		}
+	],
+	"vs_sum_groups_added": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} groep toegevoegd",
+				"countPlural=other": "{count} groepen toegevoegd"
+			}
+		}
+	],
+	"vs_sum_groups_removed": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} groep verwijderd",
+				"countPlural=other": "{count} groepen verwijderd"
+			}
+		}
+	],
+	"vs_sum_groups_modified": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} groep gewijzigd",
+				"countPlural=other": "{count} groepen gewijzigd"
+			}
+		}
+	]
 }

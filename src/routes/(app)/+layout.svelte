@@ -3,6 +3,8 @@
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
 	import { Separator } from '#lib/components/ui/separator/index.js';
+	import { Toaster } from '#lib/components/ui/toast/index.js';
+	import { VersionCommentDialog } from '#lib/components/versioning/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { LayoutProps } from './$types';
 
@@ -36,4 +38,7 @@
 			</div>
 		</Sidebar.Inset>
 	</Sidebar.Provider>
+	<!-- App-wide: save confirmations and the version comment dialog they open. -->
+	<Toaster />
+	<VersionCommentDialog />
 </Tooltip.Provider>
