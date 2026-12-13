@@ -472,5 +472,8 @@
 	"tpl_prop_versioned_hint": "Properties are saved with the template: Save version creates a new version.",
 	"tpl_error_link_missing": "The linked stylesheet or data model no longer exists. Choose another one under Properties.",
 	"sty_error_in_use": "This style can't be deleted because templates use it: {templates}.",
-	"content_compare_content": "Content"
+	"content_compare_content": "Content",
+	"tpl_prop_sections": "Property sections",
+	"tpl_section_layout": "Page layout",
+	"tpl_section_resources": "Linked resources"
 }

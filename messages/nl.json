@@ -472,5 +472,8 @@
 	"tpl_prop_versioned_hint": "Eigenschappen worden met het sjabloon opgeslagen: Versie opslaan maakt een nieuwe versie.",
 	"tpl_error_link_missing": "Het gekoppelde stijlblad of datamodel bestaat niet meer. Kies een ander bij Eigenschappen.",
 	"sty_error_in_use": "Deze stijl kan niet worden verwijderd omdat sjablonen hem gebruiken: {templates}.",
-	"content_compare_content": "Inhoud"
+	"content_compare_content": "Inhoud",
+	"tpl_prop_sections": "Onderdelen van de eigenschappen",
+	"tpl_section_layout": "Paginaopmaak",
+	"tpl_section_resources": "Gekoppelde bronnen"
 }

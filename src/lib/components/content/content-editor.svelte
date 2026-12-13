@@ -4,7 +4,9 @@
 	import Code from '@lucide/svelte/icons/code';
 	import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
 	import Eye from '@lucide/svelte/icons/eye';
+	import Link from '@lucide/svelte/icons/link';
 	import Paintbrush from '@lucide/svelte/icons/paintbrush';
+	import Ruler from '@lucide/svelte/icons/ruler';
 	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 	import FolderInput from '@lucide/svelte/icons/folder-input';
 	import History from '@lucide/svelte/icons/history';
@@ -106,6 +108,13 @@
 	// ------------------------------------------------------------- template tabs
 
 	let tab = $state<'design' | 'properties'>('design');
+
+	// Sections of the Properties tab; more will follow as templates get more options.
+	const propertySections = [
+		{ id: 'layout', label: m.tpl_section_layout, Icon: Ruler },
+		{ id: 'resources', label: m.tpl_section_resources, Icon: Link }
+	] as const;
+	let propertySection = $state<(typeof propertySections)[number]['id']>('layout');
 	let previewing = $state(false);
 
 	const allSidesEqual = () => {
@@ -341,74 +350,102 @@
 				{@render sourceEditor()}
 			{/if}
 		{:else}
-			<Card.Root>
-				<Card.Content class="grid max-w-2xl gap-6">
-					<div class="grid gap-2">
-						<Label for="tpl-style">{m.tpl_prop_style()}</Label>
-						<NativeSelect id="tpl-style" bind:value={meta.styleId}>
-							<option value={null}>{m.tpl_prop_none()}</option>
-							{#each data.template.styles as o (o.id)}
-								<option value={o.id}>{o.label}</option>
-							{/each}
-						</NativeSelect>
-						<p class="text-xs text-muted-foreground">{m.tpl_prop_style_hint()}</p>
-					</div>
-					<div class="grid gap-2">
-						<Label for="tpl-model">{m.tpl_prop_data_model()}</Label>
-						<NativeSelect id="tpl-model" bind:value={meta.dataModelId}>
-							<option value={null}>{m.tpl_prop_none()}</option>
-							{#each data.template.dataModels as o (o.id)}
-								<option value={o.id}>{o.label}</option>
-							{/each}
-						</NativeSelect>
-						<p class="text-xs text-muted-foreground">{m.tpl_prop_data_model_hint()}</p>
-					</div>
-					<div class="grid gap-2">
-						<Label for="tpl-size">{m.tpl_prop_page_size()}</Label>
-						<NativeSelect id="tpl-size" bind:value={meta.page.size} class="w-48">
-							{#each pageSizeList as size (size)}
-								<option value={size}>{size}</option>
-							{/each}
-						</NativeSelect>
-					</div>
-					<fieldset class="grid gap-3">
-						<legend class="mb-2 text-sm font-medium">{m.tpl_prop_margins()}</legend>
-						<label class="flex items-center gap-2 text-sm">
-							<input
-								type="checkbox"
-								checked={sameMargins}
-								onchange={(e) => toggleSameMargins(e.currentTarget.checked)}
-								class="accent-primary"
-							/>
-							{m.tpl_prop_margins_same()}
-						</label>
-						<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-							{#each sameMargins ? (['top'] as const) : marginSides as side (side)}
-								<div class="grid gap-1.5">
-									<Label for="tpl-margin-{side}" class="text-xs text-muted-foreground">
-										{sameMargins ? m.tpl_margin_all() : marginLabel[side]()}
-									</Label>
-									<div class="flex items-center gap-2">
-										<Input
-											id="tpl-margin-{side}"
-											type="number"
-											min={0}
-											max={MAX_MARGIN}
-											step={0.5}
-											value={meta.page.margins[side]}
-											oninput={(e: Event) =>
-												setMargin(side, (e.currentTarget as HTMLInputElement).value)}
-											class="w-24"
-										/>
-										<span class="text-sm text-muted-foreground">mm</span>
-									</div>
+			<!-- Section menu on the left (stacked on small screens), the section's fields on the right. -->
+			<div class="grid gap-4 md:grid-cols-[13rem_1fr] md:items-start">
+				<nav aria-label={m.tpl_prop_sections()}>
+					<ul class="flex gap-1 md:flex-col">
+						{#each propertySections as section (section.id)}
+							<li>
+								<button
+									type="button"
+									aria-current={propertySection === section.id ? 'true' : undefined}
+									onclick={() => (propertySection = section.id)}
+									class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-[current]:bg-muted aria-[current]:font-medium aria-[current]:text-foreground"
+								>
+									<section.Icon class="size-4 shrink-0" />
+									{section.label()}
+								</button>
+							</li>
+						{/each}
+					</ul>
+				</nav>
+				<Card.Root>
+					<Card.Header>
+						<Card.Title>
+							{propertySections.find((x) => x.id === propertySection)?.label()}
+						</Card.Title>
+					</Card.Header>
+					<Card.Content class="grid max-w-2xl gap-6">
+						{#if propertySection === 'layout'}
+							<div class="grid gap-2">
+								<Label for="tpl-size">{m.tpl_prop_page_size()}</Label>
+								<NativeSelect id="tpl-size" bind:value={meta.page.size} class="w-48">
+									{#each pageSizeList as size (size)}
+										<option value={size}>{size}</option>
+									{/each}
+								</NativeSelect>
+							</div>
+							<fieldset class="grid gap-3">
+								<legend class="mb-2 text-sm font-medium">{m.tpl_prop_margins()}</legend>
+								<label class="flex items-center gap-2 text-sm">
+									<input
+										type="checkbox"
+										checked={sameMargins}
+										onchange={(e) => toggleSameMargins(e.currentTarget.checked)}
+										class="accent-primary"
+									/>
+									{m.tpl_prop_margins_same()}
+								</label>
+								<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+									{#each sameMargins ? (['top'] as const) : marginSides as side (side)}
+										<div class="grid gap-1.5">
+											<Label for="tpl-margin-{side}" class="text-xs text-muted-foreground">
+												{sameMargins ? m.tpl_margin_all() : marginLabel[side]()}
+											</Label>
+											<div class="flex items-center gap-2">
+												<Input
+													id="tpl-margin-{side}"
+													type="number"
+													min={0}
+													max={MAX_MARGIN}
+													step={0.5}
+													value={meta.page.margins[side]}
+													oninput={(e: Event) =>
+														setMargin(side, (e.currentTarget as HTMLInputElement).value)}
+													class="w-24"
+												/>
+												<span class="text-sm text-muted-foreground">mm</span>
+											</div>
+										</div>
+									{/each}
 								</div>
-							{/each}
-						</div>
-					</fieldset>
-					<p class="text-xs text-muted-foreground">{m.tpl_prop_versioned_hint()}</p>
-				</Card.Content>
-			</Card.Root>
+							</fieldset>
+						{:else}
+							<div class="grid gap-2">
+								<Label for="tpl-style">{m.tpl_prop_style()}</Label>
+								<NativeSelect id="tpl-style" bind:value={meta.styleId}>
+									<option value={null}>{m.tpl_prop_none()}</option>
+									{#each data.template.styles as o (o.id)}
+										<option value={o.id}>{o.label}</option>
+									{/each}
+								</NativeSelect>
+								<p class="text-xs text-muted-foreground">{m.tpl_prop_style_hint()}</p>
+							</div>
+							<div class="grid gap-2">
+								<Label for="tpl-model">{m.tpl_prop_data_model()}</Label>
+								<NativeSelect id="tpl-model" bind:value={meta.dataModelId}>
+									<option value={null}>{m.tpl_prop_none()}</option>
+									{#each data.template.dataModels as o (o.id)}
+										<option value={o.id}>{o.label}</option>
+									{/each}
+								</NativeSelect>
+								<p class="text-xs text-muted-foreground">{m.tpl_prop_data_model_hint()}</p>
+							</div>
+						{/if}
+						<p class="text-xs text-muted-foreground">{m.tpl_prop_versioned_hint()}</p>
+					</Card.Content>
+				</Card.Root>
+			</div>
 		{/if}
 	{:else}
 		{@render sourceEditor()}
