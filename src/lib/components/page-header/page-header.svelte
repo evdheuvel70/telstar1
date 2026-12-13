@@ -22,7 +22,8 @@
 	<Breadcrumb {crumbs} />
 	<div class="flex flex-wrap items-start gap-3">
 		<div class="min-w-0 flex-1">
-			<div class="flex min-h-9 flex-wrap items-center gap-2">
+			<!-- Baseline alignment keeps badges level with the title text. -->
+			<div class="flex min-h-9 flex-wrap items-baseline gap-2">
 				<h1 class="text-2xl font-semibold tracking-tight">{title}</h1>
 				{@render badges?.()}
 			</div>
