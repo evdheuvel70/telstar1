@@ -1,6 +1,9 @@
+import { parseSampleData, type SampleData } from './sample-data.js';
+
 /**
  * Template properties, stored per version in content_versions.meta. A template links to one
  * stylesheet and one data model; for now it always uses their latest version (floating).
+ * Sample data for previews and test output is stored here too (see sample-data.ts).
  */
 
 export const pageSizes = {
@@ -20,6 +23,7 @@ export type TemplateMeta = {
 	styleId: string | null;
 	dataModelId: string | null;
 	page: { size: PageSize; margins: Margins };
+	sampleData: SampleData | null;
 };
 
 export const MAX_MARGIN = 100;
@@ -28,7 +32,8 @@ export function defaultTemplateMeta(): TemplateMeta {
 	return {
 		styleId: null,
 		dataModelId: null,
-		page: { size: 'A4', margins: { top: 20, right: 20, bottom: 20, left: 20 } }
+		page: { size: 'A4', margins: { top: 20, right: 20, bottom: 20, left: 20 } },
+		sampleData: null
 	};
 }
 
@@ -60,7 +65,8 @@ export function parseTemplateMeta(raw: unknown): TemplateMeta {
 				bottom: margin(m.bottom, d.page.margins.bottom),
 				left: margin(m.left, d.page.margins.left)
 			}
-		}
+		},
+		sampleData: parseSampleData(r.sampleData)
 	};
 }
 

@@ -9,7 +9,15 @@ import { userNames } from '#lib/server/data-models/load.js';
 import { createFolder, deleteFolder, moveFolder, renameFolder } from '#lib/server/folders.js';
 import { summaryForSave } from '#lib/server/versioning.js';
 import { restoredSummary } from '#lib/versioning/summary.js';
-import { itemOptions, latestTemplates, loadFolders, loadItem, loadVersion } from './load.js';
+import {
+	dataModelSampleFields,
+	itemOptions,
+	latestTemplates,
+	loadFolders,
+	loadItem,
+	loadVersion
+} from './load.js';
+import { MAX_SAMPLE_BYTES } from '#lib/content/sample-data.js';
 
 /**
  * Server side of the template, style and snippet pages. Each route file passes its kind, e.g.
@@ -119,16 +127,19 @@ export async function editorLoad(kind: ContentKind, e: LoadEvent) {
 	const { tenant } = await context(kind, e);
 	const item = await loadItem(e.locals.supabase, tenant.id, kind, e.params.id ?? '');
 	const isTemplate = kind === 'template';
-	const [version, folders, styles, dataModels] = await Promise.all([
+	const [version, folders, styles, dataModels, modelFields] = await Promise.all([
 		loadVersion(e.locals.supabase, item.id),
 		loadFolders(e.locals.supabase, tenant.id, kind),
 		isTemplate ? itemOptions(e.locals.supabase, tenant.id, 'content_items', 'style') : [],
-		isTemplate ? itemOptions(e.locals.supabase, tenant.id, 'data_models', 'data_model') : []
+		isTemplate ? itemOptions(e.locals.supabase, tenant.id, 'data_models', 'data_model') : [],
+		isTemplate ? dataModelSampleFields(e.locals.supabase, tenant.id) : {}
 	]);
 	if (!version) error(500, 'This item has no versions');
 	return {
 		// Template properties; null for styles and snippets.
-		template: isTemplate ? { meta: parseTemplateMeta(version.meta), styles, dataModels } : null,
+		template: isTemplate
+			? { meta: parseTemplateMeta(version.meta), styles, dataModels, modelFields }
+			: null,
 		item: {
 			id: item.id,
 			name: item.name,
@@ -159,9 +170,13 @@ export function editorActions(kind: ContentKind) {
 			let meta: Json = {};
 			if (kind === 'template') {
 				try {
-					meta = parseTemplateMeta(JSON.parse(str(form, 'meta') || '{}'));
+					meta = parseTemplateMeta(JSON.parse(str(form, 'meta') || '{}')) as unknown as Json;
 				} catch {
 					return fail(400, { action: 'save', error: 'unexpected', detail: 'Invalid properties' });
+				}
+				const sample = (meta as { sampleData?: unknown }).sampleData;
+				if (sample && JSON.stringify(sample).length > MAX_SAMPLE_BYTES) {
+					return fail(400, { action: 'save', error: 'sample_too_large' });
 				}
 			}
 

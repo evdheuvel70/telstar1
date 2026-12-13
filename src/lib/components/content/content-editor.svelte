@@ -1,12 +1,17 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { beforeNavigate, invalidateAll } from '$app/navigation';
+	import Braces from '@lucide/svelte/icons/braces';
+	import CircleAlert from '@lucide/svelte/icons/circle-alert';
+	import CircleCheck from '@lucide/svelte/icons/circle-check';
 	import Code from '@lucide/svelte/icons/code';
 	import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
 	import Eye from '@lucide/svelte/icons/eye';
 	import Link from '@lucide/svelte/icons/link';
 	import Paintbrush from '@lucide/svelte/icons/paintbrush';
 	import Ruler from '@lucide/svelte/icons/ruler';
+	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
+	import WandSparkles from '@lucide/svelte/icons/wand-sparkles';
 	import FolderInput from '@lucide/svelte/icons/folder-input';
 	import History from '@lucide/svelte/icons/history';
 	import Pencil from '@lucide/svelte/icons/pencil';
@@ -40,8 +45,16 @@
 		previewDocument,
 		type TemplateMeta
 	} from '#lib/content/template-meta.js';
+	import {
+		checkSampleData,
+		formatSampleData,
+		generateSampleData,
+		parseSampleText,
+		type SampleField,
+		type SampleIssue
+	} from '#lib/content/sample-data.js';
 	import { contentErrorMessage } from '#lib/content/messages.js';
-	import { formatDateTime } from '#lib/data-models/messages.js';
+	import { fieldTypeLabel, formatDateTime } from '#lib/data-models/messages.js';
 	import type { FolderRow } from '#lib/folders.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
@@ -63,6 +76,8 @@
 				meta: TemplateMeta;
 				styles: { id: string; label: string }[];
 				dataModels: { id: string; label: string }[];
+				/** Fields per data model id, for the Sample data tab. */
+				modelFields: Record<string, SampleField[]>;
 			} | null;
 		};
 		form: unknown;
@@ -92,9 +107,14 @@
 	let body = $state(initial().body);
 	let meta = $state(initial().meta);
 	let loadedVersion = $state(initial().no);
+	// Sample data is edited as JSON text; it is parsed when saving (see submittedMeta).
+	const savedSampleText = $derived(formatSampleData(data.template?.meta.sampleData ?? null));
+	let sampleText = $state(formatSampleData(initial().meta?.sampleData ?? null));
 	function resetToSaved() {
 		body = data.version.body;
 		meta = cloneMeta();
+		sampleText = formatSampleData(meta?.sampleData ?? null);
+		clientError = '';
 		sameMargins = allSidesEqual();
 		loadedVersion = data.version.versionNo;
 	}
@@ -103,12 +123,64 @@
 	});
 	const dirty = $derived(
 		body !== data.version.body ||
-			(data.template !== null && JSON.stringify(meta) !== JSON.stringify(data.template.meta))
+			(data.template !== null &&
+				(JSON.stringify(meta) !== JSON.stringify(data.template.meta) ||
+					sampleText !== savedSampleText))
 	);
 
 	// ------------------------------------------------------------- template tabs
 
-	let tab = $state<'design' | 'layout' | 'links'>('design');
+	let tab = $state<'design' | 'layout' | 'links' | 'sample'>('design');
+
+	// ---------------------------------------------------------------- sample data
+
+	const sampleParse = $derived(parseSampleText(sampleText));
+	const modelFields = $derived(
+		meta?.dataModelId ? (data.template?.modelFields[meta.dataModelId] ?? null) : null
+	);
+	const sampleIssues = $derived(
+		sampleParse.ok && sampleParse.value && modelFields
+			? checkSampleData(sampleParse.value, modelFields)
+			: []
+	);
+	/** Meta as it is saved: the sample data comes from the text. */
+	const submittedMeta = $derived(
+		meta ? { ...meta, sampleData: sampleParse.ok ? sampleParse.value : meta.sampleData } : null
+	);
+	let clientError = $state('');
+
+	function generateSample() {
+		if (!modelFields) return;
+		if (sampleText.trim() && !confirm(m.tpl_sample_generate_confirm())) return;
+		sampleText = formatSampleData(generateSampleData(modelFields));
+	}
+	function formatSample() {
+		if (sampleParse.ok) sampleText = formatSampleData(sampleParse.value);
+	}
+	function sampleIssueText(issue: SampleIssue): string {
+		const p = { name: issue.name, where: issue.where };
+		switch (issue.code) {
+			case 'unknown':
+				return m.tpl_sample_issue_unknown(p);
+			case 'wrong_place':
+				return m.tpl_sample_issue_wrong_place(p);
+			case 'missing':
+				return m.tpl_sample_issue_missing(p);
+			case 'option':
+				return m.tpl_sample_issue_option(p);
+			case 'type':
+				return m.tpl_sample_issue_type({ ...p, type: fieldTypeLabel[issue.type]() });
+		}
+	}
+	const sampleErrorText = $derived(
+		sampleParse.ok
+			? ''
+			: sampleParse.error === 'syntax'
+				? m.tpl_sample_error_syntax({ detail: sampleParse.detail ?? '' })
+				: sampleParse.error === 'shape'
+					? m.tpl_sample_error_shape()
+					: m.tpl_sample_error_too_large()
+	);
 	let previewing = $state(false);
 
 	const allSidesEqual = () => {
@@ -165,10 +237,19 @@
 	/** One click, no dialog. Ignored while a save is running or when nothing changed. */
 	function saveVersion() {
 		if (!dirty || saving) return;
+		if (data.template && !sampleParse.ok) {
+			clientError = m.tpl_sample_error_cannot_save();
+			tab = 'sample';
+			return;
+		}
+		clientError = '';
 		saveForm?.requestSubmit();
 	}
 
-	const saveError = $derived(contentErrorMessage(kind, form, 'save'));
+	// The client-side sample data error goes away as soon as the JSON is fixed.
+	const saveError = $derived(
+		(clientError && !sampleParse.ok ? clientError : '') || contentErrorMessage(kind, form, 'save')
+	);
 	const moveError = $derived(contentErrorMessage(kind, form, 'move'));
 	const detailsError = $derived(contentErrorMessage(kind, form, 'details'));
 	const deleteError = $derived(contentErrorMessage(kind, form, 'delete'));
@@ -275,7 +356,8 @@
 		<div class="border-b">
 			<Tabs.Root
 				value={tab}
-				onValueChange={(v: string) => (tab = v === 'layout' || v === 'links' ? v : 'design')}
+				onValueChange={(v: string) =>
+					(tab = v === 'layout' || v === 'links' || v === 'sample' ? v : 'design')}
 			>
 				<Tabs.List variant="line" class="-mb-px" aria-label={m.tpl_tabs_label()}>
 					<Tabs.Trigger value="design">
@@ -289,6 +371,13 @@
 					<Tabs.Trigger value="links">
 						<Link />
 						{m.tpl_section_resources()}
+					</Tabs.Trigger>
+					<Tabs.Trigger value="sample">
+						<Braces />
+						{m.tpl_tab_sample()}
+						{#if !sampleParse.ok}
+							<CircleAlert class="text-destructive" aria-label={m.tpl_sample_invalid()} />
+						{/if}
 					</Tabs.Trigger>
 				</Tabs.List>
 			</Tabs.Root>
@@ -396,7 +485,7 @@
 				</fieldset>
 				<p class="text-xs text-muted-foreground">{m.tpl_prop_versioned_hint()}</p>
 			</div>
-		{:else}
+		{:else if tab === 'links'}
 			<div class="grid max-w-2xl content-start gap-6">
 				<div class="grid gap-2">
 					<Label for="tpl-style">{m.tpl_prop_style()}</Label>
@@ -420,6 +509,71 @@
 				</div>
 				<p class="text-xs text-muted-foreground">{m.tpl_prop_versioned_hint()}</p>
 			</div>
+		{:else}
+			<div class="flex flex-wrap items-center gap-2">
+				<Button size="sm" onclick={generateSample} disabled={!modelFields}>
+					<WandSparkles />
+					{m.tpl_sample_generate()}
+				</Button>
+				<Button
+					size="sm"
+					variant="outline"
+					onclick={formatSample}
+					disabled={!sampleParse.ok || !sampleText.trim()}
+				>
+					<Braces />
+					{m.tpl_sample_format()}
+				</Button>
+				<span class="ml-auto text-sm">
+					{#if !sampleParse.ok}
+						<span class="flex items-center gap-1 text-destructive">
+							<CircleAlert class="size-4 shrink-0" />
+							{sampleErrorText}
+						</span>
+					{:else if sampleParse.value}
+						<span class="flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
+							<CircleCheck class="size-4 shrink-0" />
+							{m.tpl_sample_valid({ count: sampleParse.value.recipients.length })}
+						</span>
+					{/if}
+				</span>
+			</div>
+			{#if !meta.dataModelId}
+				<p class="text-sm text-muted-foreground">{m.tpl_sample_no_model()}</p>
+			{/if}
+			<Card.Root class="gap-0 py-0">
+				<textarea
+					bind:value={sampleText}
+					aria-label={m.tpl_tab_sample()}
+					aria-invalid={!sampleParse.ok}
+					spellcheck="false"
+					autocapitalize="off"
+					autocomplete="off"
+					placeholder={'{ "userInput": {}, "recipients": [{}, {}] }'}
+					class="min-h-[50vh] w-full resize-y bg-transparent px-4 py-3 font-mono text-sm leading-relaxed [tab-size:2] outline-none placeholder:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+				></textarea>
+			</Card.Root>
+			{#if sampleIssues.length}
+				<div
+					class="grid gap-1 rounded-md border border-amber-500/50 bg-amber-500/5 px-4 py-3 text-sm"
+				>
+					<p class="flex items-center gap-2 font-medium">
+						<TriangleAlert class="size-4 shrink-0 text-amber-600" />
+						{m.tpl_sample_issues_title({ count: sampleIssues.length })}
+					</p>
+					<ul class="grid gap-0.5 pl-6">
+						{#each sampleIssues.slice(0, 20) as issue, i (i)}
+							<li>{sampleIssueText(issue)}</li>
+						{/each}
+					</ul>
+					{#if sampleIssues.length > 20}
+						<p class="pl-6 text-muted-foreground">
+							{m.tpl_sample_more({ count: sampleIssues.length - 20 })}
+						</p>
+					{/if}
+				</div>
+			{/if}
+			<p class="text-xs text-muted-foreground">{m.tpl_sample_hint()}</p>
 		{/if}
 	{:else}
 		{@render sourceEditor()}
@@ -449,7 +603,9 @@
 	}}
 >
 	<input type="hidden" name="body" value={body} />
-	{#if meta}<input type="hidden" name="meta" value={JSON.stringify(meta)} />{/if}
+	{#if submittedMeta}
+		<input type="hidden" name="meta" value={JSON.stringify(submittedMeta)} />
+	{/if}
 	<input type="hidden" name="baseVersionNo" value={data.version.versionNo} />
 </form>
 

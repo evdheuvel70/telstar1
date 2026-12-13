@@ -40,6 +40,7 @@ properties). When they are built: adapt that shape, add them to `VERSIONED_RESOU
 ## Not detected (yet)
 
 - Data model name, description and folder: not versioned.
-- Sample data: generated from the fields, not stored.
+- Data model sample data (CSV download): generated from the fields, not stored. Template sample
+  data is stored with the template version and reported as "Updated sample data".
 - Snippet, media and attachment references in templates, and field references in snippets: not
   stored separately from the content yet. Content changes are reported as "Updated … content".

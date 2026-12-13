@@ -46,7 +46,8 @@ const aspects: ByResource = {
 	style_ref: m.vs_aspect_style_ref,
 	data_model: m.vs_aspect_data_model,
 	alt_text: m.vs_aspect_alt_text,
-	file_name: m.vs_aspect_file_name
+	file_name: m.vs_aspect_file_name,
+	sample_data: m.vs_aspect_sample_data
 };
 const contentUpdated: ByResource = {
 	template: m.vs_sum_content_template,
@@ -77,6 +78,7 @@ const simple: Record<string, () => string> = {
 	style_ref_added: m.vs_sum_style_ref_added,
 	style_ref_removed: m.vs_sum_style_ref_removed,
 	style_ref_changed: m.vs_sum_style_ref_changed,
+	sample_data_updated: m.vs_sum_sample_data_updated,
 	alt_text_updated: m.vs_sum_alt_text_updated,
 	attachment_renamed: m.vs_sum_attachment_renamed,
 	fields_reordered: m.vs_sum_fields_reordered,

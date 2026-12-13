@@ -605,5 +605,53 @@
 				"countPlural=other": "{count} groepen gewijzigd"
 			}
 		}
-	]
+	],
+	"tpl_tab_sample": "Voorbeeldgegevens",
+	"tpl_sample_generate": "Genereren uit datamodel",
+	"tpl_sample_generate_confirm": "De huidige voorbeeldgegevens vervangen door een nieuw voorbeeld op basis van het datamodel?",
+	"tpl_sample_format": "JSON opmaken",
+	"tpl_sample_invalid": "Voorbeeldgegevens zijn niet geldig",
+	"tpl_sample_no_model": "Koppel een datamodel bij Koppelingen om voorbeeldgegevens te genereren en ze te controleren tegen de velden van het model.",
+	"tpl_sample_hint": "\"userInput\" bevat de velden die één keer per communicatie worden ingevuld, \"recipients\" één object per ontvanger met de databasevelden. Elke ontvanger wordt met beide gepersonaliseerd, dus het sjabloon gebruikt de veldnamen direct. Voorbeeldgegevens worden met het sjabloon opgeslagen: Versie opslaan maakt een nieuwe versie.",
+	"tpl_sample_valid": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Geldige JSON · {count} ontvanger",
+				"countPlural=other": "Geldige JSON · {count} ontvangers"
+			}
+		}
+	],
+	"tpl_sample_error_syntax": "Geen geldige JSON: {detail}",
+	"tpl_sample_error_shape": "Verwacht een object met \"userInput\" (een object) en \"recipients\" (een lijst met objecten).",
+	"tpl_sample_error_too_large": "De voorbeeldgegevens zijn te groot (maximaal 500 KB).",
+	"tpl_sample_error_cannot_save": "De voorbeeldgegevens zijn geen geldige JSON in de verwachte vorm. Herstel of wis ze op het tabblad Voorbeeldgegevens voordat je opslaat.",
+	"tpl_sample_issues_title": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} verschil met het datamodel",
+				"countPlural=other": "{count} verschillen met het datamodel"
+			}
+		}
+	],
+	"tpl_sample_issue_unknown": "{where}: \"{name}\" is geen veld van het datamodel",
+	"tpl_sample_issue_wrong_place": "{where}: \"{name}\" hoort in het andere deel (gebruikersinvoer of ontvangers)",
+	"tpl_sample_issue_missing": "{where}: verplicht veld \"{name}\" ontbreekt of is leeg",
+	"tpl_sample_issue_type": "{where}: \"{name}\" moet van het type {type} zijn",
+	"tpl_sample_issue_option": "{where}: \"{name}\" is geen van de lijstwaarden",
+	"tpl_sample_more": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "en nog {count}",
+				"countPlural=other": "en nog {count}"
+			}
+		}
+	],
+	"vs_aspect_sample_data": "voorbeeldgegevens",
+	"vs_sum_sample_data_updated": "Voorbeeldgegevens bijgewerkt"
 }
