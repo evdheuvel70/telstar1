@@ -206,8 +206,6 @@
 	],
 	"dm_dropped_used_warning": "Templates use these fields, which this version removes or renames: {names}. Those templates will show empty values until they are updated.",
 	"dm_dropped_used_confirm": "I understand, save anyway",
-	"dm_view_fields": "Fields",
-	"dm_view_switch": "View",
 	"dm_field_count": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],
@@ -218,7 +216,11 @@
 			}
 		}
 	],
-	"dm_tab_preview": "Form preview",
+	"dm_tab_data": "Database fields",
+	"dm_tab_userinput": "User input fields",
+	"dm_field_sources": "Field sources",
+	"dm_preview_form": "Preview form",
+	"dm_download_sample": "Download sample data",
 	"dm_issue_count": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],

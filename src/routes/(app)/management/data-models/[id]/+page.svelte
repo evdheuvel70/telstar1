@@ -3,6 +3,7 @@
 	import { beforeNavigate, invalidateAll } from '$app/navigation';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
+	import Database from '@lucide/svelte/icons/database';
 	import Download from '@lucide/svelte/icons/download';
 	import Eye from '@lucide/svelte/icons/eye';
 	import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
@@ -10,12 +11,12 @@
 	import FileUp from '@lucide/svelte/icons/file-up';
 	import FolderPlus from '@lucide/svelte/icons/group';
 	import History from '@lucide/svelte/icons/history';
-	import List from '@lucide/svelte/icons/list';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Save from '@lucide/svelte/icons/save';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
+	import UserPen from '@lucide/svelte/icons/user-pen';
 	import FieldList from '#lib/components/data-models/field-list.svelte';
 	import FieldPanel from '#lib/components/data-models/field-panel.svelte';
 	import FormPreview from '#lib/components/data-models/form-preview.svelte';
@@ -43,19 +44,17 @@
 		validateDefinition,
 		type DataModelDefinition,
 		type FieldDefinition,
+		type FieldSource,
 		type GroupDefinition,
 		type Translatable,
 		type ValidationIssue
 	} from '#lib/data-models/definition.js';
-	import {
-		formatDateTime,
-		formErrorMessage,
-		issueMessage
-	} from '#lib/data-models/messages.js';
+	import { formatDateTime, formErrorMessage, issueMessage } from '#lib/data-models/messages.js';
 	import { buildFolderTree, flattenFolderTree } from '#lib/folders.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { dataModelPaths } from '#lib/paths.js';
 	import { getLocale, locales } from '#lib/paraglide/runtime.js';
+	import { cn } from '#lib/utils.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -161,6 +160,16 @@
 		importResult = null;
 	}
 
+	// ------------------------------------------------------------------- tabs
+
+	/** Field source tab. The form preview is shown on top of it and returns to it when closed. */
+	let sourceTab: FieldSource = $state('data');
+	let previewing = $state(false);
+	const sourceCounts = $derived({
+		data: def.fields.filter((f) => f.source === 'data').length,
+		userinput: def.fields.filter((f) => f.source === 'userinput').length
+	});
+
 	// ------------------------------------------------------------------- fields
 
 	// The side panels edit a copy (draft). Save puts it into the editor, Cancel throws it away.
@@ -220,8 +229,8 @@
 	}
 
 	function addField(groupId: string | null = null) {
-		const f = newField();
-		f.groupId = groupId;
+		const f = newField('text', sourceTab);
+		f.groupId = sourceTab === 'userinput' ? groupId : null;
 		fieldDraft = f;
 		fieldDraftIsNew = true;
 	}
@@ -378,9 +387,9 @@
 
 <svelte:head><title>{data.model.name} · {m.nav_data_models()} · Telstar1</title></svelte:head>
 
-<!-- The tabs wrap the toolbar and both views. The edited definition lives in this page, so
-     switching views keeps unsaved changes and open panels. -->
-<Tabs.Root value="fields" class="gap-4">
+<!-- The edited definition lives in this page, so switching tabs or opening the form preview
+     keeps unsaved changes and open panels. -->
+<div class="flex flex-col gap-4">
 	<div class="flex flex-wrap items-start gap-3">
 		<Button variant="ghost" size="icon" href={backHref} aria-label={m.common_back()}>
 			<ArrowLeft />
@@ -408,27 +417,6 @@
 			</p>
 		</div>
 		<div class="flex flex-wrap items-center gap-2">
-			<DropdownMenu.Root>
-				<DropdownMenu.Trigger>
-					{#snippet child({ props })}
-						<Button variant="outline" {...props}>
-							<Download />
-							{m.dm_sample_csv()}
-						</Button>
-					{/snippet}
-				</DropdownMenu.Trigger>
-				<DropdownMenu.Content align="end" class="w-72">
-					<DropdownMenu.Label class="text-xs font-normal text-muted-foreground">
-						{dirty ? m.dm_sample_csv_saved_only() : m.dm_sample_csv_hint()}
-					</DropdownMenu.Label>
-					<DropdownMenu.Item onSelect={() => (window.location.href = csvHref('comma'))}>
-						{m.dm_sample_csv_comma()}
-					</DropdownMenu.Item>
-					<DropdownMenu.Item onSelect={() => (window.location.href = csvHref('semicolon'))}>
-						{m.dm_sample_csv_semicolon()}
-					</DropdownMenu.Item>
-				</DropdownMenu.Content>
-			</DropdownMenu.Root>
 			<Button onclick={() => ((confirmDropped = false), (saveOpen = true))} disabled={!dirty}>
 				<Save />
 				{m.dm_save_version()}
@@ -494,66 +482,41 @@
 		</div>
 	{/if}
 
-	<!-- Toolbar directly above the field list / form preview. -->
-	<div class="flex flex-wrap items-center gap-2">
-		<Button size="sm" onclick={() => addField(null)}>
-			<Plus />
-			{m.dm_add_field()}
-		</Button>
-		<Tooltip.Root>
-			<Tooltip.Trigger onclick={addGroup}>
-				{#snippet child({ props })}
-					<Button size="sm" variant="outline" {...props}>
-						<FolderPlus />
-						{m.dm_add_group()}
-					</Button>
-				{/snippet}
-			</Tooltip.Trigger>
-			<Tooltip.Content>{m.dm_groups_hint()}</Tooltip.Content>
-		</Tooltip.Root>
-		{#if issues.length}
-			<span class="flex items-center gap-1 text-sm text-destructive">
-				<CircleAlert class="size-4" />
-				{m.dm_issue_count({ count: issues.length })}
-			</span>
-		{/if}
-		<div class="ml-auto flex items-center gap-3">
-			<span class="text-sm text-muted-foreground">
-				{m.dm_field_count({ count: def.fields.length })}
-			</span>
-			<Tabs.List aria-label={m.dm_view_switch()}>
-				{#each [{ value: 'fields', label: m.dm_view_fields(), Icon: List }, { value: 'preview', label: m.dm_tab_preview(), Icon: Eye }] as view (view.value)}
-					<Tabs.Trigger
-						value={view.value}
-						aria-label={view.label}
-						title={view.label}
-						class="px-2.5 text-muted-foreground data-[state=active]:text-foreground"
-					>
-						<view.Icon />
-					</Tabs.Trigger>
-				{/each}
+	<!-- Line tabs per field source, with the form preview at the far right. -->
+	<div class="flex flex-wrap items-end gap-2 border-b">
+		<Tabs.Root
+			value={previewing ? '' : sourceTab}
+			onValueChange={(v) => {
+				sourceTab = v === 'userinput' ? 'userinput' : 'data';
+				previewing = false;
+			}}
+		>
+			<Tabs.List variant="line" class="-mb-px" aria-label={m.dm_field_sources()}>
+				<Tabs.Trigger value="data">
+					<Database />
+					{m.dm_tab_data()}
+					<span class="font-normal text-muted-foreground">({sourceCounts.data})</span>
+				</Tabs.Trigger>
+				<Tabs.Trigger value="userinput">
+					<UserPen />
+					{m.dm_tab_userinput()}
+					<span class="font-normal text-muted-foreground">({sourceCounts.userinput})</span>
+				</Tabs.Trigger>
 			</Tabs.List>
-		</div>
+		</Tabs.Root>
+		<Button
+			variant="ghost"
+			size="sm"
+			class={cn('mb-1.5 ml-auto', previewing && 'bg-accent text-accent-foreground')}
+			aria-pressed={previewing}
+			onclick={() => (previewing = !previewing)}
+		>
+			<Eye />
+			{m.dm_preview_form()}
+		</Button>
 	</div>
 
-	<Tabs.Content value="fields" class="grid gap-3">
-		<Card.Root class="py-0">
-			<FieldList
-				bind:def
-				activeFieldId={fieldDraft?.id ?? null}
-				{issuesFor}
-				{isUsed}
-				{t}
-				onOpenField={openField}
-				onOpenGroup={openGroup}
-				onAddField={addField}
-				onDeleteField={deleteFieldFromList}
-				onDeleteGroup={deleteGroup}
-			/>
-		</Card.Root>
-	</Tabs.Content>
-
-	<Tabs.Content value="preview">
+	{#if previewing}
 		<Card.Root>
 			<Card.Header>
 				<Card.Title>{m.dm_preview_title()}</Card.Title>
@@ -570,8 +533,76 @@
 				<FormPreview definition={def} locale={previewLocale} defaultLocale={data.defaultLocale} />
 			</Card.Content>
 		</Card.Root>
-	</Tabs.Content>
-</Tabs.Root>
+	{:else}
+		<!-- Toolbar for the active tab. -->
+		<div class="flex flex-wrap items-center gap-2">
+			<Button size="sm" onclick={() => addField(null)}>
+				<Plus />
+				{m.dm_add_field()}
+			</Button>
+			{#if sourceTab === 'userinput'}
+				<Tooltip.Root>
+					<Tooltip.Trigger onclick={addGroup}>
+						{#snippet child({ props })}
+							<Button size="sm" variant="outline" {...props}>
+								<FolderPlus />
+								{m.dm_add_group()}
+							</Button>
+						{/snippet}
+					</Tooltip.Trigger>
+					<Tooltip.Content>{m.dm_groups_hint()}</Tooltip.Content>
+				</Tooltip.Root>
+			{/if}
+			{#if issues.length}
+				<span class="flex items-center gap-1 text-sm text-destructive">
+					<CircleAlert class="size-4" />
+					{m.dm_issue_count({ count: issues.length })}
+				</span>
+			{/if}
+			{#if sourceTab === 'data'}
+				<div class="ml-auto">
+					<DropdownMenu.Root>
+						<DropdownMenu.Trigger>
+							{#snippet child({ props })}
+								<Button size="sm" variant="outline" {...props}>
+									<Download />
+									{m.dm_download_sample()}
+								</Button>
+							{/snippet}
+						</DropdownMenu.Trigger>
+						<DropdownMenu.Content align="end" class="w-72">
+							<DropdownMenu.Label class="text-xs font-normal text-muted-foreground">
+								{dirty ? m.dm_sample_csv_saved_only() : m.dm_sample_csv_hint()}
+							</DropdownMenu.Label>
+							<DropdownMenu.Item onSelect={() => (window.location.href = csvHref('comma'))}>
+								{m.dm_sample_csv_comma()}
+							</DropdownMenu.Item>
+							<DropdownMenu.Item onSelect={() => (window.location.href = csvHref('semicolon'))}>
+								{m.dm_sample_csv_semicolon()}
+							</DropdownMenu.Item>
+						</DropdownMenu.Content>
+					</DropdownMenu.Root>
+				</div>
+			{/if}
+		</div>
+
+		<Card.Root class="py-0">
+			<FieldList
+				bind:def
+				source={sourceTab}
+				activeFieldId={fieldDraft?.id ?? null}
+				{issuesFor}
+				{isUsed}
+				{t}
+				onOpenField={openField}
+				onOpenGroup={openGroup}
+				onAddField={addField}
+				onDeleteField={deleteFieldFromList}
+				onDeleteGroup={deleteGroup}
+			/>
+		</Card.Root>
+	{/if}
+</div>
 
 <!-- Field side panel: edits a draft; Save puts it into the editor -->
 <Sheet.Root
