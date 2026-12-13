@@ -159,7 +159,6 @@
 	"dm_save_text": "Opslaan maakt een nieuwe versie aan. Eerdere versies blijven beschikbaar in de geschiedenis.",
 	"dm_save_blocked": "Herstel deze problemen voordat je opslaat:",
 	"dm_saved_message": "Opgeslagen als versie {version}.",
-	"dm_saved_by": "Versie opgeslagen {date} door {name}",
 	"dm_unsaved": "Niet opgeslagen",
 	"dm_unsaved_confirm": "Je hebt niet-opgeslagen wijzigingen. Pagina verlaten en wijzigingen kwijtraken?",
 	"dm_change_note": "Toelichting",
@@ -216,10 +215,12 @@
 			}
 		}
 	],
+	"dm_view_fields": "Velden",
+	"dm_tab_preview": "Formuliervoorbeeld",
+	"dm_view_switch": "Weergave",
 	"dm_tab_data": "Databasevelden",
 	"dm_tab_userinput": "Invoervelden",
 	"dm_field_sources": "Veldbronnen",
-	"dm_preview_form": "Formulier bekijken",
 	"dm_download_sample": "Voorbeelddata downloaden",
 	"dm_issue_count": [
 		{

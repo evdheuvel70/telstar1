@@ -159,7 +159,6 @@
 	"dm_save_text": "Saving creates a new version. Earlier versions stay available in the history.",
 	"dm_save_blocked": "Fix these problems before saving:",
 	"dm_saved_message": "Saved as version {version}.",
-	"dm_saved_by": "Version saved {date} by {name}",
 	"dm_unsaved": "Unsaved changes",
 	"dm_unsaved_confirm": "You have unsaved changes. Leave this page and lose them?",
 	"dm_change_note": "Change note",
@@ -216,10 +215,12 @@
 			}
 		}
 	],
+	"dm_view_fields": "Fields",
+	"dm_tab_preview": "Form preview",
+	"dm_view_switch": "View",
 	"dm_tab_data": "Database fields",
 	"dm_tab_userinput": "User input fields",
 	"dm_field_sources": "Field sources",
-	"dm_preview_form": "Preview form",
 	"dm_download_sample": "Download sample data",
 	"dm_issue_count": [
 		{
