@@ -375,5 +375,104 @@
 	"dm_discard_text": "You changed this panel but did not save. If you close it, these changes are lost.",
 	"dm_keep_editing": "Keep editing",
 	"dm_discard": "Discard changes",
-	"dm_field_delete_text": "Removes the field from the model when you next save a version."
+	"dm_field_delete_text": "Removes the field from the model when you next save a version.",
+	"tpl_root_folder": "All templates",
+	"tpl_new": "New template",
+	"tpl_new_text": "After creating it you can write its HTML.",
+	"tpl_search_placeholder": "Search folders and templates",
+	"tpl_search_empty": "No folders or templates match your search.",
+	"tpl_move_menu": "Move template...",
+	"tpl_move_text": "Choose the folder for this template. Moving does not create a new version.",
+	"tpl_delete_menu": "Delete template...",
+	"tpl_delete_text": "The template and all its versions are deleted. This cannot be undone.",
+	"tpl_error_name_taken": "A template with this name already exists.",
+	"sty_root_folder": "All styles",
+	"sty_new": "New style",
+	"sty_new_text": "After creating it you can write its CSS.",
+	"sty_search_placeholder": "Search folders and styles",
+	"sty_search_empty": "No folders or styles match your search.",
+	"sty_move_menu": "Move style...",
+	"sty_move_text": "Choose the folder for this style. Moving does not create a new version.",
+	"sty_delete_menu": "Delete style...",
+	"sty_delete_text": "The style and all its versions are deleted. This cannot be undone.",
+	"sty_error_name_taken": "A style with this name already exists.",
+	"snp_root_folder": "All snippets",
+	"snp_new": "New snippet",
+	"snp_new_text": "After creating it you can write its HTML.",
+	"snp_search_placeholder": "Search folders and snippets",
+	"snp_search_empty": "No folders or snippets match your search.",
+	"snp_move_menu": "Move snippet...",
+	"snp_move_text": "Choose the folder for this snippet. Moving does not create a new version.",
+	"snp_delete_menu": "Delete snippet...",
+	"snp_delete_text": "The snippet and all its versions are deleted. This cannot be undone.",
+	"snp_error_name_taken": "A snippet with this name already exists.",
+	"content_error_conflict": "Someone else saved a new version in the meantime. Reload the page to see it; your unsaved changes are then lost, so copy them first.",
+	"content_error_too_large": "The content is too large to save (at most 2 MB).",
+	"content_body_html": "HTML",
+	"content_body_css": "CSS",
+	"content_body_placeholder_html": "<p>Write HTML here</p>",
+	"content_body_placeholder_css": "/* Write CSS here */",
+	"content_editor_hint": "A source editor with highlighting and field insertion comes later. Tab inserts a tab; Ctrl+S opens Save version.",
+	"content_version_saved": "Version {version} · saved {date}",
+	"content_col_lines": "Lines",
+	"content_compare_same": "These versions have the same content.",
+	"content_compare_added": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} line added",
+				"countPlural=other": "{count} lines added"
+			}
+		}
+	],
+	"content_compare_removed": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} line removed",
+				"countPlural=other": "{count} lines removed"
+			}
+		}
+	],
+	"content_compare_folded": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} unchanged line",
+				"countPlural=other": "{count} unchanged lines"
+			}
+		}
+	],
+	"content_compare_show_all": "Show all lines",
+	"content_compare_changes_only": "Show changes only",
+	"tpl_tabs_label": "Template sections",
+	"tpl_tab_design": "Design",
+	"tpl_tab_properties": "Properties",
+	"tpl_view_source": "HTML source",
+	"tpl_view_preview": "Preview",
+	"tpl_preview_no_style": "No stylesheet linked: the preview shows the HTML without styling. Link one under Properties.",
+	"tpl_preview_style_error": "The stylesheet could not be loaded, so the preview shows the HTML without styling.",
+	"tpl_preview_hint": "{size} page with the linked stylesheet. Fields such as {example} are shown as typed.",
+	"tpl_prop_style": "Stylesheet",
+	"tpl_prop_none": "None",
+	"tpl_prop_style_hint": "The template always uses the latest version of this style.",
+	"tpl_prop_data_model": "Data model",
+	"tpl_prop_data_model_hint": "The fields this template can use. It always uses the latest version of the data model.",
+	"tpl_prop_page_size": "Page size",
+	"tpl_prop_margins": "Default page margins",
+	"tpl_prop_margins_same": "Same for all sides",
+	"tpl_margin_all": "All sides",
+	"tpl_margin_top": "Top",
+	"tpl_margin_right": "Right",
+	"tpl_margin_bottom": "Bottom",
+	"tpl_margin_left": "Left",
+	"tpl_prop_versioned_hint": "Properties are saved with the template: Save version creates a new version.",
+	"tpl_error_link_missing": "The linked stylesheet or data model no longer exists. Choose another one under Properties.",
+	"sty_error_in_use": "This style can't be deleted because templates use it: {templates}.",
+	"content_compare_content": "Content",
+	"tpl_section_layout": "Page layout",
+	"tpl_section_resources": "Links"
 }

@@ -254,6 +254,121 @@ export type Database = {
 					}
 				];
 			};
+			content_items: {
+				Row: {
+					id: string;
+					tenant_id: string;
+					kind: Database['public']['Enums']['content_kind'];
+					folder_id: string | null;
+					name: string;
+					description: string;
+					latest_version_id: string | null;
+					archived: boolean;
+					created_by: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					id?: string;
+					tenant_id: string;
+					kind: Database['public']['Enums']['content_kind'];
+					folder_id?: string | null;
+					name: string;
+					description?: string;
+					latest_version_id?: string | null;
+					archived?: boolean;
+					created_by?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					id?: string;
+					tenant_id?: string;
+					kind?: Database['public']['Enums']['content_kind'];
+					folder_id?: string | null;
+					name?: string;
+					description?: string;
+					latest_version_id?: string | null;
+					archived?: boolean;
+					created_by?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: 'content_items_folder_id_fkey';
+						columns: ['folder_id'];
+						isOneToOne: false;
+						referencedRelation: 'folders';
+						referencedColumns: ['id'];
+					},
+					{
+						foreignKeyName: 'content_items_latest_version_fkey';
+						columns: ['latest_version_id'];
+						isOneToOne: false;
+						referencedRelation: 'content_versions';
+						referencedColumns: ['id'];
+					},
+					{
+						foreignKeyName: 'content_items_tenant_id_fkey';
+						columns: ['tenant_id'];
+						isOneToOne: false;
+						referencedRelation: 'tenants';
+						referencedColumns: ['id'];
+					}
+				];
+			};
+			content_versions: {
+				Row: {
+					id: string;
+					tenant_id: string;
+					item_id: string;
+					version_no: number;
+					body: string;
+					meta: Json;
+					note: string;
+					created_by: string | null;
+					created_at: string;
+				};
+				Insert: {
+					id?: string;
+					tenant_id: string;
+					item_id: string;
+					version_no: number;
+					body?: string;
+					meta?: Json;
+					note?: string;
+					created_by?: string | null;
+					created_at?: string;
+				};
+				Update: {
+					id?: string;
+					tenant_id?: string;
+					item_id?: string;
+					version_no?: number;
+					body?: string;
+					meta?: Json;
+					note?: string;
+					created_by?: string | null;
+					created_at?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: 'content_versions_item_id_fkey';
+						columns: ['item_id'];
+						isOneToOne: false;
+						referencedRelation: 'content_items';
+						referencedColumns: ['id'];
+					},
+					{
+						foreignKeyName: 'content_versions_tenant_id_fkey';
+						columns: ['tenant_id'];
+						isOneToOne: false;
+						referencedRelation: 'tenants';
+						referencedColumns: ['id'];
+					}
+				];
+			};
 		};
 		Views: { [_ in never]: never };
 		Functions: {
@@ -279,8 +394,29 @@ export type Database = {
 				};
 				Returns: Database['public']['Tables']['data_model_versions']['Row'];
 			};
+			create_content_item: {
+				Args: {
+					p_tenant_id: string;
+					p_kind: Database['public']['Enums']['content_kind'];
+					p_name: string;
+					p_description?: string;
+					p_folder_id?: string | null;
+				};
+				Returns: string;
+			};
+			save_content_version: {
+				Args: {
+					p_item_id: string;
+					p_body: string;
+					p_note: string;
+					p_base_version_no: number;
+					p_meta?: Json;
+				};
+				Returns: Database['public']['Tables']['content_versions']['Row'];
+			};
 		};
 		Enums: {
+			content_kind: 'template' | 'style' | 'snippet';
 			folder_kind: 'template' | 'snippet' | 'style' | 'media' | 'attachment' | 'data_model';
 		};
 		CompositeTypes: { [_ in never]: never };

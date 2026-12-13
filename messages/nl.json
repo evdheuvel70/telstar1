@@ -375,5 +375,104 @@
 	"dm_discard_text": "Je hebt in dit paneel iets gewijzigd maar niet opgeslagen. Als je het sluit, gaan deze wijzigingen verloren.",
 	"dm_keep_editing": "Verder bewerken",
 	"dm_discard": "Wijzigingen weggooien",
-	"dm_field_delete_text": "Verwijdert het veld uit het model bij het opslaan van de volgende versie."
+	"dm_field_delete_text": "Verwijdert het veld uit het model bij het opslaan van de volgende versie.",
+	"tpl_root_folder": "Alle sjablonen",
+	"tpl_new": "Nieuw sjabloon",
+	"tpl_new_text": "Na het aanmaken kun je de HTML schrijven.",
+	"tpl_search_placeholder": "Zoek mappen en sjablonen",
+	"tpl_search_empty": "Geen mappen of sjablonen gevonden.",
+	"tpl_move_menu": "Sjabloon verplaatsen...",
+	"tpl_move_text": "Kies de map voor dit sjabloon. Verplaatsen maakt geen nieuwe versie.",
+	"tpl_delete_menu": "Sjabloon verwijderen...",
+	"tpl_delete_text": "Het sjabloon en alle versies worden verwijderd. Dit kan niet ongedaan worden gemaakt.",
+	"tpl_error_name_taken": "Er bestaat al een sjabloon met deze naam.",
+	"sty_root_folder": "Alle stijlen",
+	"sty_new": "Nieuwe stijl",
+	"sty_new_text": "Na het aanmaken kun je de CSS schrijven.",
+	"sty_search_placeholder": "Zoek mappen en stijlen",
+	"sty_search_empty": "Geen mappen of stijlen gevonden.",
+	"sty_move_menu": "Stijl verplaatsen...",
+	"sty_move_text": "Kies de map voor deze stijl. Verplaatsen maakt geen nieuwe versie.",
+	"sty_delete_menu": "Stijl verwijderen...",
+	"sty_delete_text": "De stijl en alle versies worden verwijderd. Dit kan niet ongedaan worden gemaakt.",
+	"sty_error_name_taken": "Er bestaat al een stijl met deze naam.",
+	"snp_root_folder": "Alle tekstblokken",
+	"snp_new": "Nieuw tekstblok",
+	"snp_new_text": "Na het aanmaken kun je de HTML schrijven.",
+	"snp_search_placeholder": "Zoek mappen en tekstblokken",
+	"snp_search_empty": "Geen mappen of tekstblokken gevonden.",
+	"snp_move_menu": "Tekstblok verplaatsen...",
+	"snp_move_text": "Kies de map voor dit tekstblok. Verplaatsen maakt geen nieuwe versie.",
+	"snp_delete_menu": "Tekstblok verwijderen...",
+	"snp_delete_text": "Het tekstblok en alle versies worden verwijderd. Dit kan niet ongedaan worden gemaakt.",
+	"snp_error_name_taken": "Er bestaat al een tekstblok met deze naam.",
+	"content_error_conflict": "Iemand anders heeft intussen een nieuwe versie opgeslagen. Laad de pagina opnieuw om die te zien; jouw niet-opgeslagen wijzigingen gaan dan verloren, dus kopieer ze eerst.",
+	"content_error_too_large": "De inhoud is te groot om op te slaan (maximaal 2 MB).",
+	"content_body_html": "HTML",
+	"content_body_css": "CSS",
+	"content_body_placeholder_html": "<p>Schrijf hier HTML</p>",
+	"content_body_placeholder_css": "/* Schrijf hier CSS */",
+	"content_editor_hint": "Een broncode-editor met kleuren en het invoegen van velden komt later. Tab voegt een tab in; Ctrl+S opent Versie opslaan.",
+	"content_version_saved": "Versie {version} · opgeslagen {date}",
+	"content_col_lines": "Regels",
+	"content_compare_same": "Deze versies hebben dezelfde inhoud.",
+	"content_compare_added": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} regel toegevoegd",
+				"countPlural=other": "{count} regels toegevoegd"
+			}
+		}
+	],
+	"content_compare_removed": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} regel verwijderd",
+				"countPlural=other": "{count} regels verwijderd"
+			}
+		}
+	],
+	"content_compare_folded": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} ongewijzigde regel",
+				"countPlural=other": "{count} ongewijzigde regels"
+			}
+		}
+	],
+	"content_compare_show_all": "Alle regels tonen",
+	"content_compare_changes_only": "Alleen wijzigingen tonen",
+	"tpl_tabs_label": "Onderdelen van het sjabloon",
+	"tpl_tab_design": "Ontwerp",
+	"tpl_tab_properties": "Eigenschappen",
+	"tpl_view_source": "HTML-broncode",
+	"tpl_view_preview": "Voorbeeld",
+	"tpl_preview_no_style": "Geen stijlblad gekoppeld: het voorbeeld toont de HTML zonder opmaak. Koppel er een bij Eigenschappen.",
+	"tpl_preview_style_error": "Het stijlblad kon niet worden geladen, dus het voorbeeld toont de HTML zonder opmaak.",
+	"tpl_preview_hint": "{size}-pagina met het gekoppelde stijlblad. Velden zoals {example} worden getoond zoals getypt.",
+	"tpl_prop_style": "Stijlblad",
+	"tpl_prop_none": "Geen",
+	"tpl_prop_style_hint": "Het sjabloon gebruikt altijd de nieuwste versie van deze stijl.",
+	"tpl_prop_data_model": "Datamodel",
+	"tpl_prop_data_model_hint": "De velden die dit sjabloon kan gebruiken. Het gebruikt altijd de nieuwste versie van het datamodel.",
+	"tpl_prop_page_size": "Paginaformaat",
+	"tpl_prop_margins": "Standaard paginamarges",
+	"tpl_prop_margins_same": "Gelijk voor alle zijden",
+	"tpl_margin_all": "Alle zijden",
+	"tpl_margin_top": "Boven",
+	"tpl_margin_right": "Rechts",
+	"tpl_margin_bottom": "Onder",
+	"tpl_margin_left": "Links",
+	"tpl_prop_versioned_hint": "Eigenschappen worden met het sjabloon opgeslagen: Versie opslaan maakt een nieuwe versie.",
+	"tpl_error_link_missing": "Het gekoppelde stijlblad of datamodel bestaat niet meer. Kies een ander bij Eigenschappen.",
+	"sty_error_in_use": "Deze stijl kan niet worden verwijderd omdat sjablonen hem gebruiken: {templates}.",
+	"content_compare_content": "Inhoud",
+	"tpl_section_layout": "Paginaopmaak",
+	"tpl_section_resources": "Koppelingen"
 }
