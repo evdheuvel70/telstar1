@@ -213,7 +213,10 @@ export type Database = {
 					model_id: string;
 					version_no: number;
 					definition: Json;
-					note: string;
+					comment: string;
+					change_summary: Json | null;
+					comment_updated_by: string | null;
+					comment_updated_at: string | null;
 					created_by: string | null;
 					created_at: string;
 				};
@@ -223,7 +226,10 @@ export type Database = {
 					model_id: string;
 					version_no: number;
 					definition: Json;
-					note?: string;
+					comment?: string;
+					change_summary?: Json | null;
+					comment_updated_by?: string | null;
+					comment_updated_at?: string | null;
 					created_by?: string | null;
 					created_at?: string;
 				};
@@ -233,7 +239,10 @@ export type Database = {
 					model_id?: string;
 					version_no?: number;
 					definition?: Json;
-					note?: string;
+					comment?: string;
+					change_summary?: Json | null;
+					comment_updated_by?: string | null;
+					comment_updated_at?: string | null;
 					created_by?: string | null;
 					created_at?: string;
 				};
@@ -326,7 +335,10 @@ export type Database = {
 					version_no: number;
 					body: string;
 					meta: Json;
-					note: string;
+					comment: string;
+					change_summary: Json | null;
+					comment_updated_by: string | null;
+					comment_updated_at: string | null;
 					created_by: string | null;
 					created_at: string;
 				};
@@ -337,7 +349,10 @@ export type Database = {
 					version_no: number;
 					body?: string;
 					meta?: Json;
-					note?: string;
+					comment?: string;
+					change_summary?: Json | null;
+					comment_updated_by?: string | null;
+					comment_updated_at?: string | null;
 					created_by?: string | null;
 					created_at?: string;
 				};
@@ -348,7 +363,10 @@ export type Database = {
 					version_no?: number;
 					body?: string;
 					meta?: Json;
-					note?: string;
+					comment?: string;
+					change_summary?: Json | null;
+					comment_updated_by?: string | null;
+					comment_updated_at?: string | null;
 					created_by?: string | null;
 					created_at?: string;
 				};
@@ -389,8 +407,9 @@ export type Database = {
 				Args: {
 					p_model_id: string;
 					p_definition: Json;
-					p_note: string;
 					p_base_version_no: number;
+					p_change_summary?: Json | null;
+					p_comment?: string;
 				};
 				Returns: Database['public']['Tables']['data_model_versions']['Row'];
 			};
@@ -408,11 +427,21 @@ export type Database = {
 				Args: {
 					p_item_id: string;
 					p_body: string;
-					p_note: string;
 					p_base_version_no: number;
 					p_meta?: Json;
+					p_change_summary?: Json | null;
+					p_comment?: string;
 				};
 				Returns: Database['public']['Tables']['content_versions']['Row'];
+			};
+			set_version_comment: {
+				Args: {
+					p_resource_type: string;
+					p_resource_id: string;
+					p_version_no: number;
+					p_comment: string;
+				};
+				Returns: undefined;
 			};
 		};
 		Enums: {

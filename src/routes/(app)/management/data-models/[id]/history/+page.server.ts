@@ -3,6 +3,7 @@ import { parseDefinition } from '#lib/data-models/definition.js';
 import { requireTenantPrivilege } from '#lib/server/context.js';
 import { loadModel, loadVersion, userNames } from '#lib/server/data-models/load.js';
 import type { Json } from '#lib/database.types.js';
+import { restoredSummary } from '#lib/versioning/summary.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, cookies, params }) => {
@@ -12,7 +13,7 @@ export const load: PageServerLoad = async ({ locals, cookies, params }) => {
 	const [{ data: versions, error: err }, folders] = await Promise.all([
 		locals.supabase
 			.from('data_model_versions')
-			.select('version_no, definition, note, created_by, created_at')
+			.select('version_no, definition, comment, change_summary, created_by, created_at')
 			.eq('model_id', model.id)
 			.order('version_no', { ascending: false }),
 		locals.supabase
@@ -33,10 +34,11 @@ export const load: PageServerLoad = async ({ locals, cookies, params }) => {
 		folders: folders.data,
 		versions: versions.map((v) => ({
 			versionNo: v.version_no,
-			note: v.note,
+			changeSummary: v.change_summary,
+			comment: v.comment,
 			createdAt: v.created_at,
 			createdBy: v.created_by ? (names[v.created_by] ?? null) : null,
-			fieldCount: parseDefinition(v.definition)?.fields.length ?? 0
+			count: parseDefinition(v.definition)?.fields.length ?? 0
 		}))
 	};
 };
@@ -57,8 +59,8 @@ export const actions = {
 		const { error: err } = await locals.supabase.rpc('save_data_model_version', {
 			p_model_id: model.id,
 			p_definition: source.definition as unknown as Json,
-			p_note: `Restored from version ${versionNo}`,
-			p_base_version_no: latest.version_no
+			p_base_version_no: latest.version_no,
+			p_change_summary: restoredSummary(versionNo) as unknown as Json
 		});
 		if (err)
 			return fail(400, {

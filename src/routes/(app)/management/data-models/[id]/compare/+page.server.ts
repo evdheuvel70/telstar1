@@ -27,7 +27,7 @@ export const load: PageServerLoad = async ({ locals, cookies, params, url }) => 
 	const names = await userNames(locals.supabase, [from.created_by, to.created_by]);
 	const describe = (v: NonNullable<typeof from>) => ({
 		versionNo: v.version_no,
-		note: v.note,
+		note: v.comment,
 		createdAt: v.created_at,
 		createdBy: v.created_by ? (names[v.created_by] ?? null) : null,
 		definition: v.definition

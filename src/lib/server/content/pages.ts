@@ -7,6 +7,8 @@ import type { Json } from '#lib/database.types.js';
 import { requireTenantPrivilege } from '#lib/server/context.js';
 import { userNames } from '#lib/server/data-models/load.js';
 import { createFolder, deleteFolder, moveFolder, renameFolder } from '#lib/server/folders.js';
+import { summaryForSave } from '#lib/server/versioning.js';
+import { restoredSummary } from '#lib/versioning/summary.js';
 import { itemOptions, latestTemplates, loadFolders, loadItem, loadVersion } from './load.js';
 
 /**
@@ -163,12 +165,22 @@ export function editorActions(kind: ContentKind) {
 				}
 			}
 
+			// What changed since the version the editor started from (the latest; if someone else
+			// saved meanwhile, the save below is refused as a conflict anyway).
+			const previous = await loadVersion(e.locals.supabase, item.id);
+			const changeSummary = summaryForSave(
+				kind,
+				previous ? { body: previous.body, meta: previous.meta } : null,
+				{ body, meta }
+			);
+
 			const { data, error: err } = await e.locals.supabase.rpc('save_content_version', {
 				p_item_id: item.id,
 				p_body: body,
-				p_note: str(form, 'note').slice(0, 500),
 				p_base_version_no: Number(str(form, 'baseVersionNo')),
-				p_meta: meta
+				p_meta: meta,
+				p_change_summary: changeSummary,
+				p_comment: str(form, 'comment').slice(0, 1000)
 			});
 			if (err) {
 				if (err.code === '40001') return fail(409, { action: 'save', error: 'conflict' });
@@ -244,7 +256,7 @@ export async function historyLoad(kind: ContentKind, e: LoadEvent) {
 	const [{ data: versions, error: err }, folders] = await Promise.all([
 		e.locals.supabase
 			.from('content_versions')
-			.select('version_no, body, note, created_by, created_at')
+			.select('version_no, body, comment, change_summary, created_by, created_at')
 			.eq('item_id', item.id)
 			.order('version_no', { ascending: false }),
 		loadFolders(e.locals.supabase, tenant.id, kind)
@@ -259,10 +271,11 @@ export async function historyLoad(kind: ContentKind, e: LoadEvent) {
 		folders,
 		versions: versions.map((v) => ({
 			versionNo: v.version_no,
-			note: v.note,
+			changeSummary: v.change_summary,
+			comment: v.comment,
 			createdAt: v.created_at,
 			createdBy: v.created_by ? (names[v.created_by] ?? null) : null,
-			lines: lineCount(v.body)
+			count: lineCount(v.body)
 		}))
 	};
 }
@@ -283,9 +296,9 @@ export function historyActions(kind: ContentKind) {
 			const { error: err } = await e.locals.supabase.rpc('save_content_version', {
 				p_item_id: item.id,
 				p_body: source.body,
-				p_note: `Restored from version ${versionNo}`,
 				p_base_version_no: latest.version_no,
-				p_meta: source.meta
+				p_meta: source.meta,
+				p_change_summary: restoredSummary(versionNo) as unknown as Json
 			});
 			if (err) {
 				return fail(400, {
@@ -318,7 +331,7 @@ export async function compareLoad(kind: ContentKind, e: LoadEvent) {
 	const names = await userNames(e.locals.supabase, [from.created_by, to.created_by]);
 	const describe = (v: NonNullable<typeof from>) => ({
 		versionNo: v.version_no,
-		note: v.note,
+		note: v.comment,
 		createdAt: v.created_at,
 		createdBy: v.created_by ? (names[v.created_by] ?? null) : null
 	});

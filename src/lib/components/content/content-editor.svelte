@@ -24,6 +24,7 @@
 	import { NativeSelect } from '#lib/components/ui/native-select/index.js';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
+	import { notifyVersionSaved } from '#lib/components/versioning/index.js';
 	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
 	import {
 		contentKinds,
@@ -48,7 +49,8 @@
 
 	/**
 	 * Editor for one template, style or snippet. The content is HTML or CSS in a plain text area
-	 * for now; a source editor replaces it later. Saving creates a new version with a note.
+	 * for now; a source editor replaces it later. Save version creates a new version straight
+	 * away (with a generated change summary); a comment can be added from the confirmation.
 	 */
 	type Props = {
 		kind: ContentKind;
@@ -154,23 +156,24 @@
 			: ''
 	);
 
-	let saveOpen = $state(false);
-	let saveNote = $state('');
+	let saveForm: HTMLFormElement | null = $state(null);
 	let detailsOpen = $state(false);
 	let moveOpen = $state(false);
 	let deleteOpen = $state(false);
 	let saving = $state(false);
 
-	const f = $derived(form as { action?: string; savedVersionNo?: number } | null);
-	const savedVersionNo = $derived(
-		f?.action === 'save' && typeof f.savedVersionNo === 'number' ? f.savedVersionNo : null
-	);
+	/** One click, no dialog. Ignored while a save is running or when nothing changed. */
+	function saveVersion() {
+		if (!dirty || saving) return;
+		saveForm?.requestSubmit();
+	}
+
 	const saveError = $derived(contentErrorMessage(kind, form, 'save'));
 	const moveError = $derived(contentErrorMessage(kind, form, 'move'));
 	const detailsError = $derived(contentErrorMessage(kind, form, 'details'));
 	const deleteError = $derived(contentErrorMessage(kind, form, 'delete'));
 
-	/** Tab inserts a tab instead of leaving the text area; Ctrl/Cmd+S opens Save version. */
+	/** Tab inserts a tab instead of leaving the text area; Ctrl/Cmd+S saves a version. */
 	function onKeydown(event: KeyboardEvent) {
 		const area = event.currentTarget as HTMLTextAreaElement;
 		if (event.key === 'Tab' && !event.shiftKey && !event.ctrlKey && !event.metaKey) {
@@ -179,7 +182,7 @@
 			body = area.value;
 		} else if (event.key === 's' && (event.ctrlKey || event.metaKey)) {
 			event.preventDefault();
-			if (dirty) saveOpen = true;
+			saveVersion();
 		}
 	}
 
@@ -206,7 +209,7 @@
 			{/if}
 		{/snippet}
 		{#snippet actions()}
-			<Button onclick={() => (saveOpen = true)} disabled={!dirty}>
+			<Button onclick={saveVersion} disabled={!dirty || saving}>
 				<Save />
 				{m.dm_save_version()}
 			</Button>
@@ -257,12 +260,13 @@
 		{/snippet}
 	</PageHeader>
 
-	{#if savedVersionNo !== null && !dirty}
+	{#if saveError}
 		<div
-			role="status"
-			class="rounded-md border border-emerald-600/30 bg-emerald-600/5 px-4 py-3 text-sm text-emerald-800 dark:text-emerald-300"
+			role="alert"
+			class="rounded-md border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive"
 		>
-			{m.dm_saved_message({ version: savedVersionNo })}
+			<span class="font-medium">{m.vs_save_failed()}:</span>
+			{saveError}
 		</div>
 	{/if}
 
@@ -422,55 +426,32 @@
 	{/if}
 </div>
 
-<!-- Save as new version -->
-<Dialog.Root bind:open={saveOpen}>
-	<Dialog.Content class="sm:max-w-xl">
-		<form
-			method="POST"
-			action="?/save"
-			class="grid gap-4"
-			use:enhance={() => {
-				saving = true;
-				return async ({ result, update }) => {
-					await update({ reset: false, invalidateAll: false });
-					if (result.type === 'success') {
-						await invalidateAll();
-						resetToSaved();
-						saveNote = '';
-						saveOpen = false;
-					}
-					saving = false;
-				};
-			}}
-		>
-			<Dialog.Header>
-				<Dialog.Title>{m.dm_save_title({ version: data.version.versionNo + 1 })}</Dialog.Title>
-				<Dialog.Description>{m.dm_save_text()}</Dialog.Description>
-			</Dialog.Header>
-			<div class="grid gap-2">
-				<Label for="save-note">{m.dm_change_note()}</Label>
-				<Textarea
-					id="save-note"
-					name="note"
-					bind:value={saveNote}
-					rows={3}
-					maxlength={500}
-					placeholder={m.dm_change_note_placeholder()}
-				/>
-			</div>
-			<input type="hidden" name="body" value={body} />
-			{#if meta}<input type="hidden" name="meta" value={JSON.stringify(meta)} />{/if}
-			<input type="hidden" name="baseVersionNo" value={data.version.versionNo} />
-			{#if saveError}
-				<p role="alert" class="text-sm text-destructive">{saveError}</p>
-			{/if}
-			<Dialog.Footer>
-				<Button variant="outline" onclick={() => (saveOpen = false)}>{m.common_cancel()}</Button>
-				<Button type="submit" disabled={saving}>{m.dm_save_version()}</Button>
-			</Dialog.Footer>
-		</form>
-	</Dialog.Content>
-</Dialog.Root>
+<!-- Save version: submitted by the Save version button (no dialog). -->
+<form
+	bind:this={saveForm}
+	method="POST"
+	action="?/save"
+	hidden
+	use:enhance={() => {
+		saving = true;
+		return async ({ result, update }) => {
+			await update({ reset: false, invalidateAll: false });
+			if (result.type === 'success') {
+				await invalidateAll();
+				resetToSaved();
+				const no = result.data?.savedVersionNo;
+				if (typeof no === 'number') {
+					notifyVersionSaved({ resourceType: kind, resourceId: data.item.id, versionNo: no });
+				}
+			}
+			saving = false;
+		};
+	}}
+>
+	<input type="hidden" name="body" value={body} />
+	{#if meta}<input type="hidden" name="meta" value={JSON.stringify(meta)} />{/if}
+	<input type="hidden" name="baseVersionNo" value={data.version.versionNo} />
+</form>
 
 <!-- Move to another folder -->
 <Dialog.Root bind:open={moveOpen}>

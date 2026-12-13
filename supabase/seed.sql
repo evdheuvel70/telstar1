@@ -115,9 +115,9 @@ begin
 	insert into public.data_models (id, tenant_id, folder_id, name, description, created_by, created_at)
 	values (policy_model, demo_tenant, policies_folder, 'Policy letter',
 		'Customer and policy fields for policy letters', erik, now() - interval '3 days');
-	insert into public.data_model_versions (tenant_id, model_id, version_no, definition, note, created_by, created_at)
+	insert into public.data_model_versions (tenant_id, model_id, version_no, definition, comment, created_by, created_at)
 	values (demo_tenant, policy_model, 1, v1, 'First version', erik, now() - interval '3 days');
-	insert into public.data_model_versions (tenant_id, model_id, version_no, definition, note, created_by, created_at)
+	insert into public.data_model_versions (tenant_id, model_id, version_no, definition, comment, created_by, created_at)
 	values (demo_tenant, policy_model, 2, v2, 'Added premium and introduction', erik, now() - interval '1 day')
 	returning id into latest;
 	update public.data_models set latest_version_id = latest where id = policy_model;
@@ -126,7 +126,7 @@ begin
 	insert into public.data_models (id, tenant_id, folder_id, name, description, created_by)
 	values (onboarding_model, demo_tenant, insurance_folder, 'Customer onboarding',
 		'Welcome pack for new customers', erik);
-	insert into public.data_model_versions (tenant_id, model_id, version_no, definition, note, created_by)
+	insert into public.data_model_versions (tenant_id, model_id, version_no, definition, comment, created_by)
 	values (demo_tenant, onboarding_model, 1, $json${
 		"groups": [],
 		"fields": [
@@ -146,7 +146,7 @@ begin
 	-- Acme Housing (other tenant, to check isolation) --------------------------------------
 	insert into public.data_models (id, tenant_id, folder_id, name, created_by)
 	values (tenancy_model, acme_tenant, acme_folder, 'Tenancy agreement', olivia);
-	insert into public.data_model_versions (tenant_id, model_id, version_no, definition, note, created_by)
+	insert into public.data_model_versions (tenant_id, model_id, version_no, definition, comment, created_by)
 	values (acme_tenant, tenancy_model, 1, $json${
 		"groups": [],
 		"fields": [

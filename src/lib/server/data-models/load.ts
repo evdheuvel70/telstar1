@@ -21,7 +21,7 @@ export async function loadModel(supabase: Client, tenantId: string, id: string) 
 export async function loadVersion(supabase: Client, modelId: string, versionNo?: number) {
 	let query = supabase
 		.from('data_model_versions')
-		.select('id, version_no, definition, note, created_by, created_at')
+		.select('id, version_no, definition, comment, change_summary, created_by, created_at')
 		.eq('model_id', modelId);
 	query =
 		versionNo === undefined
