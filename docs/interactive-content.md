@@ -134,8 +134,9 @@ a hint. Users never see versions, as decided for all references.
 
 ### 3.4 Formatting profiles
 
-Editable text is edited with TipTap. Each area picks a profile that limits what the user can do,
-so the output stays on brand. Proposed profiles:
+Editable text is edited in a rich-text editor (TipTap is the working assumption; Erik will pick
+the editor later). Each area picks one of three fixed profiles (decided) that limits what the user can do,
+so the output stays on brand:
 
 | Profile | Allowed |
 |---|---|
@@ -286,11 +287,10 @@ Decided (Erik, 2026-12-13):
 - **C.** Editing a chosen paragraph is off by default, switched on per area (`data-editable`).
 - **D.** Tenant setting "Approve only when standard text is changed", default off.
 - **E.** Form plus live preview for v1; editing inside the document maybe later.
+- **B.** Three fixed formatting levels to start: `plain`, `basic` and `extended` (3.4). They set
+  which toolbar buttons the user gets, never fonts, colours or sizes. Erik will choose the
+  rich-text editor itself later (TipTap is the working assumption).
 
 Open:
 
-- **B. Formatting profiles.** These set which buttons the user gets in the paragraph editor
-  toolbar (bold, italic, lists, headings, links, tables), never fonts, colours or sizes, which
-  always come from the template CSS. Three fixed profiles (`plain`, `basic`, `extended`) or a
-  tick list per area (`data-formatting="bold italic lists"`)?
 - Should the data model's `richtext` input type stay, for free text that has no standard text?
