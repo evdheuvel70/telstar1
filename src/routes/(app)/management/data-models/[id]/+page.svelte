@@ -100,8 +100,11 @@
 	const csvHref = (delimiter: 'comma' | 'semicolon') =>
 		dataModelPaths.sampleCsv(data.model.id, delimiter);
 	const folders = $derived(flattenFolderTree(buildFolderTree(data.folders)));
-	// Breadcrumb: Management / Data models / parent folders. The model itself is the title.
-	const crumbs = $derived(dataModelCrumbs(data.folders, data.model.folder_id));
+	// [Database] Data models / …folders / model (current page).
+	const crumbs = $derived([
+		...dataModelCrumbs(data.folders, data.model.folder_id),
+		{ label: data.model.name }
+	]);
 	const exportHref = $derived(dataModelPaths.exportJson(data.model.id));
 
 	// ------------------------------------------------------------------- import

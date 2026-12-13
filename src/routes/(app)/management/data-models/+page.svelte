@@ -22,6 +22,7 @@
 	import { NativeSelect } from '#lib/components/ui/native-select/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
+	import { dataModelCrumbs } from '#lib/data-models/crumbs.js';
 	import { formatDateTime, formErrorMessage } from '#lib/data-models/messages.js';
 	import { buildFolderTree, descendantIds, flattenFolderTree, folderPath } from '#lib/folders.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -53,16 +54,8 @@
 	const needle = $derived(query.trim().toLowerCase());
 	const searching = $derived(needle.length > 0);
 
-	// Parent levels only; the current level is the page title.
-	const crumbs: Crumb[] = $derived(
-		currentFolder
-			? [
-					{ label: m.nav_section_management() },
-					{ label: m.nav_data_models(), href: folderHref(null) },
-					...path.slice(0, -1).map((f) => ({ label: f.name, href: folderHref(f.id) }))
-				]
-			: [{ label: m.nav_section_management() }]
-	);
+	// [Database] Data models / …folders; the last item is the current folder (or the root).
+	const crumbs: Crumb[] = $derived(dataModelCrumbs(data.folders, currentFolder?.id ?? null));
 
 	// Searching looks through all folders; otherwise show the current folder's contents.
 	const folders: BrowserFolder[] = $derived(

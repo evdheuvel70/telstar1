@@ -17,10 +17,11 @@
 	let { data, form }: PageProps = $props();
 
 	const editorHref = $derived(dataModelPaths.editor(data.model.id));
-	// Management / Data models / …folders / model (links back to the editor).
+	// [Database] Data models / …folders / model (links back to the editor) / Version history.
 	const crumbs = $derived([
 		...dataModelCrumbs(data.folders, data.model.folderId),
-		{ label: data.model.name, href: editorHref }
+		{ label: data.model.name, href: editorHref },
+		{ label: m.dm_history() }
 	]);
 	const compareHref = (from: number, to: number) => dataModelPaths.compare(data.model.id, from, to);
 

@@ -30,7 +30,8 @@
 	const crumbs = $derived([
 		...dataModelCrumbs(data.folders, data.model.folderId),
 		{ label: data.model.name, href: dataModelPaths.editor(data.model.id) },
-		{ label: m.dm_history(), href: dataModelPaths.history(data.model.id) }
+		{ label: m.dm_history(), href: dataModelPaths.history(data.model.id) },
+		{ label: m.dm_compare_title() }
 	]);
 	const versionNumbers = $derived(
 		Array.from({ length: data.latestNo }, (_, i) => data.latestNo - i)
