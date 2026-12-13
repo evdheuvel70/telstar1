@@ -30,6 +30,12 @@
 			from: VersionInfo;
 			to: VersionInfo;
 			diff: DiffLine[];
+			/** Template properties that changed (empty for styles and snippets). */
+			properties: {
+				property: 'style' | 'dataModel' | 'pageSize' | 'margins';
+				from: string | null;
+				to: string | null;
+			}[];
 		};
 	};
 	let { kind, data }: Props = $props();
@@ -45,6 +51,13 @@
 		Array.from({ length: data.latestNo }, (_, i) => data.latestNo - i)
 	);
 	const locale = $derived(getLocale());
+
+	const propertyLabel = {
+		style: m.tpl_prop_style,
+		dataModel: m.tpl_prop_data_model,
+		pageSize: m.tpl_prop_page_size,
+		margins: m.tpl_prop_margins
+	};
 
 	const added = $derived(data.diff.filter((l) => l.kind === 'added').length);
 	const removed = $derived(data.diff.filter((l) => l.kind === 'removed').length);
@@ -117,10 +130,33 @@
 	{/each}
 </div>
 
+{#if data.properties.length}
+	<h2 class="text-lg font-semibold">{m.tpl_tab_properties()}</h2>
+	<Card.Root class="py-0">
+		<table class="w-full text-sm">
+			<tbody>
+				{#each data.properties as p (p.property)}
+					<tr class="border-b last:border-0">
+						<td class="w-48 px-4 py-2 font-medium">{propertyLabel[p.property]()}</td>
+						<td class="w-1/3 px-4 py-2 text-muted-foreground line-through">
+							{p.from ?? m.tpl_prop_none()}
+						</td>
+						<td class="w-6"><ArrowRight class="size-4 text-muted-foreground" /></td>
+						<td class="px-4 py-2">{p.to ?? m.tpl_prop_none()}</td>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	</Card.Root>
+	{#if added || removed}<h2 class="text-lg font-semibold">{m.content_compare_content()}</h2>{/if}
+{/if}
+
 {#if added === 0 && removed === 0}
-	<p class="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">
-		{m.content_compare_same()}
-	</p>
+	{#if !data.properties.length}
+		<p class="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">
+			{m.content_compare_same()}
+		</p>
+	{/if}
 {:else}
 	<div class="flex flex-wrap items-center justify-between gap-2">
 		<p class="text-sm">

@@ -2,10 +2,12 @@ import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import { contentKinds, contentPaths, type ContentKind } from '#lib/content/kinds.js';
 import { lineCount } from '#lib/content/messages.js';
 import { diffLines } from '#lib/content/diff.js';
+import { parseTemplateMeta } from '#lib/content/template-meta.js';
+import type { Json } from '#lib/database.types.js';
 import { requireTenantPrivilege } from '#lib/server/context.js';
 import { userNames } from '#lib/server/data-models/load.js';
 import { createFolder, deleteFolder, moveFolder, renameFolder } from '#lib/server/folders.js';
-import { loadFolders, loadItem, loadVersion } from './load.js';
+import { itemOptions, latestTemplates, loadFolders, loadItem, loadVersion } from './load.js';
 
 /**
  * Server side of the template, style and snippet pages. Each route file passes its kind, e.g.
@@ -114,12 +116,17 @@ export function listActions(kind: ContentKind) {
 export async function editorLoad(kind: ContentKind, e: LoadEvent) {
 	const { tenant } = await context(kind, e);
 	const item = await loadItem(e.locals.supabase, tenant.id, kind, e.params.id ?? '');
-	const [version, folders] = await Promise.all([
+	const isTemplate = kind === 'template';
+	const [version, folders, styles, dataModels] = await Promise.all([
 		loadVersion(e.locals.supabase, item.id),
-		loadFolders(e.locals.supabase, tenant.id, kind)
+		loadFolders(e.locals.supabase, tenant.id, kind),
+		isTemplate ? itemOptions(e.locals.supabase, tenant.id, 'content_items', 'style') : [],
+		isTemplate ? itemOptions(e.locals.supabase, tenant.id, 'data_models', 'data_model') : []
 	]);
 	if (!version) error(500, 'This item has no versions');
 	return {
+		// Template properties; null for styles and snippets.
+		template: isTemplate ? { meta: parseTemplateMeta(version.meta), styles, dataModels } : null,
 		item: {
 			id: item.id,
 			name: item.name,
@@ -147,14 +154,25 @@ export function editorActions(kind: ContentKind) {
 			const body = typeof raw === 'string' ? raw.replace(/\r\n/g, '\n') : '';
 			if (body.length > MAX_BODY) return fail(400, { action: 'save', error: 'too_large' });
 
+			let meta: Json = {};
+			if (kind === 'template') {
+				try {
+					meta = parseTemplateMeta(JSON.parse(str(form, 'meta') || '{}'));
+				} catch {
+					return fail(400, { action: 'save', error: 'unexpected', detail: 'Invalid properties' });
+				}
+			}
+
 			const { data, error: err } = await e.locals.supabase.rpc('save_content_version', {
 				p_item_id: item.id,
 				p_body: body,
 				p_note: str(form, 'note').slice(0, 500),
-				p_base_version_no: Number(str(form, 'baseVersionNo'))
+				p_base_version_no: Number(str(form, 'baseVersionNo')),
+				p_meta: meta
 			});
 			if (err) {
 				if (err.code === '40001') return fail(409, { action: 'save', error: 'conflict' });
+				if (err.code === '23503') return fail(400, { action: 'save', error: 'link_missing' });
 				return fail(400, { action: 'save', error: 'unexpected', detail: err.message });
 			}
 			return { action: 'save', savedVersionNo: data.version_no };
@@ -192,10 +210,22 @@ export function editorActions(kind: ContentKind) {
 			return { action: 'move' };
 		},
 
-		/** Deletes the item and all its versions. Usage checks come with references. */
+		/** Deletes the item and all its versions. A style that templates link to is refused. */
 		delete: async (e: Event) => {
 			const { tenant } = await context(kind, e);
 			const item = await loadItem(e.locals.supabase, tenant.id, kind, e.params.id ?? '');
+			if (kind === 'style') {
+				const users = (await latestTemplates(e.locals.supabase, tenant.id)).filter(
+					(t) => t.meta.styleId === item.id
+				);
+				if (users.length) {
+					return fail(409, {
+						action: 'delete',
+						error: 'style_in_use',
+						detail: users.map((t) => t.name).join(', ')
+					});
+				}
+			}
 			const { error: err } = await e.locals.supabase
 				.from('content_items')
 				.delete()
@@ -254,7 +284,8 @@ export function historyActions(kind: ContentKind) {
 				p_item_id: item.id,
 				p_body: source.body,
 				p_note: `Restored from version ${versionNo}`,
-				p_base_version_no: latest.version_no
+				p_base_version_no: latest.version_no,
+				p_meta: source.meta
 			});
 			if (err) {
 				return fail(400, {
@@ -297,6 +328,40 @@ export async function compareLoad(kind: ContentKind, e: LoadEvent) {
 		latestNo: latest.version_no,
 		from: describe(from),
 		to: describe(to),
-		diff: diffLines(from.body, to.body)
+		diff: diffLines(from.body, to.body),
+		properties:
+			kind === 'template' ? await templatePropertyChanges(e, tenant.id, from.meta, to.meta) : []
 	};
+}
+
+/** Template properties that differ between two versions, with names instead of ids. */
+async function templatePropertyChanges(
+	e: LoadEvent,
+	tenantId: string,
+	fromRaw: unknown,
+	toRaw: unknown
+) {
+	const a = parseTemplateMeta(fromRaw);
+	const b = parseTemplateMeta(toRaw);
+	const [styles, models] = await Promise.all([
+		itemOptions(e.locals.supabase, tenantId, 'content_items', 'style'),
+		itemOptions(e.locals.supabase, tenantId, 'data_models', 'data_model')
+	]);
+	const label = (list: { id: string; label: string }[], id: string | null) =>
+		id ? (list.find((o) => o.id === id)?.label ?? id) : null;
+	const margins = (mt: typeof a) =>
+		[mt.page.margins.top, mt.page.margins.right, mt.page.margins.bottom, mt.page.margins.left]
+			.map((n) => `${n} mm`)
+			.join(' / ');
+	const rows: {
+		property: 'style' | 'dataModel' | 'pageSize' | 'margins';
+		from: string | null;
+		to: string | null;
+	}[] = [
+		{ property: 'style', from: label(styles, a.styleId), to: label(styles, b.styleId) },
+		{ property: 'dataModel', from: label(models, a.dataModelId), to: label(models, b.dataModelId) },
+		{ property: 'pageSize', from: a.page.size, to: b.page.size },
+		{ property: 'margins', from: margins(a), to: margins(b) }
+	];
+	return rows.filter((r) => r.from !== r.to);
 }

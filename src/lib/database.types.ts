@@ -410,6 +410,7 @@ export type Database = {
 					p_body: string;
 					p_note: string;
 					p_base_version_no: number;
+					p_meta?: Json;
 				};
 				Returns: Database['public']['Tables']['content_versions']['Row'];
 			};

@@ -106,15 +106,41 @@ $$;
 create trigger content_items_keep_kind before update of kind, tenant_id on public.content_items
 	for each row execute function public.content_items_keep_kind();
 
+-- Template versions keep their properties in meta (see src/lib/content/template-meta.ts):
+-- { "styleId": uuid|null, "dataModelId": uuid|null, "page": { "size": "A4", "margins": {...} } }.
+-- References must point to a style or data model of the same tenant. For now a template always
+-- uses the latest version of what it links to (floating); pinning comes later.
 create function public.content_versions_before_insert() returns trigger
 language plpgsql
 set search_path = ''
 as $$
+declare
+	item_kind public.content_kind;
+	ref text;
 begin
-	if not exists (
-		select 1 from public.content_items i where i.id = new.item_id and i.tenant_id = new.tenant_id
-	) then
+	select kind into item_kind from public.content_items i
+	where i.id = new.item_id and i.tenant_id = new.tenant_id;
+	if not found then
 		raise exception 'Version tenant does not match the item' using errcode = '23514';
+	end if;
+	if jsonb_typeof(new.meta) <> 'object' then
+		raise exception 'meta must be a JSON object' using errcode = '22023';
+	end if;
+
+	if item_kind = 'template' then
+		ref := nullif(new.meta ->> 'styleId', '');
+		if ref is not null and not exists (
+			select 1 from public.content_items s
+			where s.id::text = ref and s.tenant_id = new.tenant_id and s.kind = 'style'
+		) then
+			raise exception 'The linked stylesheet does not exist' using errcode = '23503';
+		end if;
+		ref := nullif(new.meta ->> 'dataModelId', '');
+		if ref is not null and not exists (
+			select 1 from public.data_models dm where dm.id::text = ref and dm.tenant_id = new.tenant_id
+		) then
+			raise exception 'The linked data model does not exist' using errcode = '23503';
+		end if;
 	end if;
 	return new;
 end;
@@ -165,7 +191,8 @@ create function public.save_content_version(
 	p_item_id uuid,
 	p_body text,
 	p_note text,
-	p_base_version_no int
+	p_base_version_no int,
+	p_meta jsonb default '{}'
 ) returns public.content_versions
 language plpgsql
 set search_path = ''
@@ -188,8 +215,9 @@ begin
 			using errcode = '40001';
 	end if;
 
-	insert into public.content_versions (tenant_id, item_id, version_no, body, note, created_by)
-	values (item.tenant_id, p_item_id, current_no + 1, coalesce(p_body, ''), coalesce(trim(p_note), ''), auth.uid())
+	insert into public.content_versions (tenant_id, item_id, version_no, body, meta, note, created_by)
+	values (item.tenant_id, p_item_id, current_no + 1, coalesce(p_body, ''), coalesce(p_meta, '{}'),
+		coalesce(trim(p_note), ''), auth.uid())
 	returning * into result;
 
 	update public.content_items set latest_version_id = result.id where id = p_item_id;
@@ -198,9 +226,9 @@ end;
 $$;
 
 revoke execute on function public.create_content_item(uuid, public.content_kind, text, text, uuid) from public, anon;
-revoke execute on function public.save_content_version(uuid, text, text, int) from public, anon;
+revoke execute on function public.save_content_version(uuid, text, text, int, jsonb) from public, anon;
 grant execute on function public.create_content_item(uuid, public.content_kind, text, text, uuid) to authenticated;
-grant execute on function public.save_content_version(uuid, text, text, int) to authenticated;
+grant execute on function public.save_content_version(uuid, text, text, int, jsonb) to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Row level security

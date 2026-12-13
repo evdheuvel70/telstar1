@@ -1,7 +1,11 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { beforeNavigate, invalidateAll } from '$app/navigation';
+	import Code from '@lucide/svelte/icons/code';
 	import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
+	import Eye from '@lucide/svelte/icons/eye';
+	import Paintbrush from '@lucide/svelte/icons/paintbrush';
+	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 	import FolderInput from '@lucide/svelte/icons/folder-input';
 	import History from '@lucide/svelte/icons/history';
 	import Pencil from '@lucide/svelte/icons/pencil';
@@ -16,8 +20,24 @@
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
+	import { NativeSelect } from '#lib/components/ui/native-select/index.js';
+	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
-	import { contentKinds, contentNav, contentPaths, type ContentKind } from '#lib/content/kinds.js';
+	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
+	import {
+		contentKinds,
+		contentNav,
+		contentPaths,
+		styleCssPath,
+		type ContentKind
+	} from '#lib/content/kinds.js';
+	import {
+		MAX_MARGIN,
+		marginSides,
+		pageSizeList,
+		previewDocument,
+		type TemplateMeta
+	} from '#lib/content/template-meta.js';
 	import { contentErrorMessage } from '#lib/content/messages.js';
 	import { formatDateTime } from '#lib/data-models/messages.js';
 	import type { FolderRow } from '#lib/folders.js';
@@ -35,6 +55,12 @@
 			item: { id: string; name: string; description: string; folderId: string | null };
 			version: { versionNo: number; body: string; createdAt: string };
 			folders: FolderRow[];
+			/** Template properties and picker options; null for styles and snippets. */
+			template: {
+				meta: TemplateMeta;
+				styles: { id: string; label: string }[];
+				dataModels: { id: string; label: string }[];
+			} | null;
 		};
 		form: unknown;
 	};
@@ -53,16 +79,79 @@
 	]);
 
 	// The content being edited. Reset whenever a (new) saved version is loaded.
-	const initial = () => ({ body: data.version.body, no: data.version.versionNo });
-	let body = $state(initial().body);
-	let loadedVersion = $state(initial().no);
-	$effect.pre(() => {
-		if (data.version.versionNo !== loadedVersion) {
-			body = data.version.body;
-			loadedVersion = data.version.versionNo;
-		}
+	const cloneMeta = (): TemplateMeta | null =>
+		data.template ? (JSON.parse(JSON.stringify(data.template.meta)) as TemplateMeta) : null;
+	const initial = () => ({
+		body: data.version.body,
+		no: data.version.versionNo,
+		meta: cloneMeta()
 	});
-	const dirty = $derived(body !== data.version.body);
+	let body = $state(initial().body);
+	let meta = $state(initial().meta);
+	let loadedVersion = $state(initial().no);
+	function resetToSaved() {
+		body = data.version.body;
+		meta = cloneMeta();
+		sameMargins = allSidesEqual();
+		loadedVersion = data.version.versionNo;
+	}
+	$effect.pre(() => {
+		if (data.version.versionNo !== loadedVersion) resetToSaved();
+	});
+	const dirty = $derived(
+		body !== data.version.body ||
+			(data.template !== null && JSON.stringify(meta) !== JSON.stringify(data.template.meta))
+	);
+
+	// ------------------------------------------------------------- template tabs
+
+	let tab = $state<'design' | 'properties'>('design');
+	let previewing = $state(false);
+
+	const allSidesEqual = () => {
+		const mg = data.template?.meta.page.margins;
+		return !!mg && mg.top === mg.right && mg.top === mg.bottom && mg.top === mg.left;
+	};
+	let sameMargins = $state(allSidesEqual());
+	function setMargin(side: (typeof marginSides)[number], value: string) {
+		if (!meta) return;
+		const n = Math.min(MAX_MARGIN, Math.max(0, Number(value) || 0));
+		if (sameMargins) {
+			meta.page.margins = { top: n, right: n, bottom: n, left: n };
+		} else meta.page.margins[side] = n;
+	}
+	function toggleSameMargins(checked: boolean) {
+		sameMargins = checked;
+		if (checked && meta) setMargin('top', String(meta.page.margins.top));
+	}
+	const marginLabel: Record<(typeof marginSides)[number], () => string> = {
+		top: m.tpl_margin_top,
+		right: m.tpl_margin_right,
+		bottom: m.tpl_margin_bottom,
+		left: m.tpl_margin_left
+	};
+
+	// The preview uses the latest CSS of the selected stylesheet, fetched when needed.
+	let styleCss = $state<{ id: string; css: string } | null>(null);
+	let styleError = $state(false);
+	$effect(() => {
+		const id = meta?.styleId;
+		if (!previewing || !id || styleCss?.id === id) return;
+		styleError = false;
+		fetch(styleCssPath(id))
+			.then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
+			.then((css) => (styleCss = { id, css }))
+			.catch(() => (styleError = true));
+	});
+	const previewHtml = $derived(
+		meta && previewing
+			? previewDocument(
+					body,
+					meta.styleId && styleCss?.id === meta.styleId ? styleCss.css : '',
+					meta
+				)
+			: ''
+	);
 
 	let saveOpen = $state(false);
 	let saveNote = $state('');
@@ -176,33 +265,154 @@
 		</div>
 	{/if}
 
-	<Card.Root class="gap-0 py-0">
-		<div class="flex items-center justify-between gap-3 border-b px-4 py-2">
-			<Label for="content-body" class="text-sm font-medium">
-				{config.language === 'css' ? m.content_body_css() : m.content_body_html()}
-			</Label>
-			<span class="text-xs text-muted-foreground">
-				{m.content_version_saved({
-					version: data.version.versionNo,
-					date: formatDateTime(data.version.createdAt, getLocale())
-				})}
-			</span>
+	{#if meta && data.template}
+		<!-- Line tabs: Design (source or preview) and Properties. -->
+		<div class="border-b">
+			<Tabs.Root
+				value={tab}
+				onValueChange={(v) => (tab = v === 'properties' ? 'properties' : 'design')}
+			>
+				<Tabs.List variant="line" class="-mb-px" aria-label={m.tpl_tabs_label()}>
+					<Tabs.Trigger value="design">
+						<Paintbrush />
+						{m.tpl_tab_design()}
+					</Tabs.Trigger>
+					<Tabs.Trigger value="properties">
+						<SlidersHorizontal />
+						{m.tpl_tab_properties()}
+					</Tabs.Trigger>
+				</Tabs.List>
+			</Tabs.Root>
 		</div>
-		<textarea
-			id="content-body"
-			bind:value={body}
-			onkeydown={onKeydown}
-			spellcheck="false"
-			autocapitalize="off"
-			autocomplete="off"
-			wrap="off"
-			placeholder={config.language === 'css'
-				? m.content_body_placeholder_css()
-				: m.content_body_placeholder_html()}
-			class="min-h-[60vh] w-full resize-y bg-transparent px-4 py-3 font-mono text-sm leading-relaxed [tab-size:2] outline-none placeholder:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
-		></textarea>
-	</Card.Root>
-	<p class="text-xs text-muted-foreground">{m.content_editor_hint()}</p>
+
+		{#if tab === 'design'}
+			<div class="flex flex-wrap items-center gap-2">
+				{#if previewing}
+					<p class="text-sm text-muted-foreground">
+						{#if !meta.styleId}
+							{m.tpl_preview_no_style()}
+						{:else if styleError}
+							<span class="text-destructive">{m.tpl_preview_style_error()}</span>
+						{:else}
+							{m.tpl_preview_hint({ size: meta.page.size, example: '{{firstName}}' })}
+						{/if}
+					</p>
+				{/if}
+				<Tabs.Root
+					class="ml-auto"
+					value={previewing ? 'preview' : 'source'}
+					onValueChange={(v) => (previewing = v === 'preview')}
+				>
+					<Tabs.List aria-label={m.dm_view_switch()}>
+						{#each [{ value: 'source', label: m.tpl_view_source(), Icon: Code }, { value: 'preview', label: m.tpl_view_preview(), Icon: Eye }] as view (view.value)}
+							<Tooltip.Root>
+								<Tooltip.Trigger>
+									{#snippet child({ props })}
+										<!-- Hover target for the tooltip only; the tab itself takes focus. -->
+										<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+										<span {...props} tabindex={-1} class="inline-flex h-full">
+											<Tabs.Trigger
+												value={view.value}
+												aria-label={view.label}
+												class="px-2.5 text-muted-foreground data-[state=active]:text-foreground"
+											>
+												<view.Icon />
+											</Tabs.Trigger>
+										</span>
+									{/snippet}
+								</Tooltip.Trigger>
+								<Tooltip.Content>{view.label}</Tooltip.Content>
+							</Tooltip.Root>
+						{/each}
+					</Tabs.List>
+				</Tabs.Root>
+			</div>
+			{#if previewing}
+				<Card.Root class="overflow-hidden py-0">
+					<!-- No scripts, no access to the app: the template is only displayed. -->
+					<iframe
+						title={m.tpl_view_preview()}
+						sandbox=""
+						srcdoc={previewHtml}
+						class="h-[70vh] w-full bg-neutral-200"
+					></iframe>
+				</Card.Root>
+			{:else}
+				{@render sourceEditor()}
+			{/if}
+		{:else}
+			<Card.Root>
+				<Card.Content class="grid max-w-2xl gap-6">
+					<div class="grid gap-2">
+						<Label for="tpl-style">{m.tpl_prop_style()}</Label>
+						<NativeSelect id="tpl-style" bind:value={meta.styleId}>
+							<option value={null}>{m.tpl_prop_none()}</option>
+							{#each data.template.styles as o (o.id)}
+								<option value={o.id}>{o.label}</option>
+							{/each}
+						</NativeSelect>
+						<p class="text-xs text-muted-foreground">{m.tpl_prop_style_hint()}</p>
+					</div>
+					<div class="grid gap-2">
+						<Label for="tpl-model">{m.tpl_prop_data_model()}</Label>
+						<NativeSelect id="tpl-model" bind:value={meta.dataModelId}>
+							<option value={null}>{m.tpl_prop_none()}</option>
+							{#each data.template.dataModels as o (o.id)}
+								<option value={o.id}>{o.label}</option>
+							{/each}
+						</NativeSelect>
+						<p class="text-xs text-muted-foreground">{m.tpl_prop_data_model_hint()}</p>
+					</div>
+					<div class="grid gap-2">
+						<Label for="tpl-size">{m.tpl_prop_page_size()}</Label>
+						<NativeSelect id="tpl-size" bind:value={meta.page.size} class="w-48">
+							{#each pageSizeList as size (size)}
+								<option value={size}>{size}</option>
+							{/each}
+						</NativeSelect>
+					</div>
+					<fieldset class="grid gap-3">
+						<legend class="mb-2 text-sm font-medium">{m.tpl_prop_margins()}</legend>
+						<label class="flex items-center gap-2 text-sm">
+							<input
+								type="checkbox"
+								checked={sameMargins}
+								onchange={(e) => toggleSameMargins(e.currentTarget.checked)}
+								class="accent-primary"
+							/>
+							{m.tpl_prop_margins_same()}
+						</label>
+						<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+							{#each sameMargins ? (['top'] as const) : marginSides as side (side)}
+								<div class="grid gap-1.5">
+									<Label for="tpl-margin-{side}" class="text-xs text-muted-foreground">
+										{sameMargins ? m.tpl_margin_all() : marginLabel[side]()}
+									</Label>
+									<div class="flex items-center gap-2">
+										<Input
+											id="tpl-margin-{side}"
+											type="number"
+											min={0}
+											max={MAX_MARGIN}
+											step={0.5}
+											value={meta.page.margins[side]}
+											oninput={(e: Event) =>
+												setMargin(side, (e.currentTarget as HTMLInputElement).value)}
+											class="w-24"
+										/>
+										<span class="text-sm text-muted-foreground">mm</span>
+									</div>
+								</div>
+							{/each}
+						</div>
+					</fieldset>
+					<p class="text-xs text-muted-foreground">{m.tpl_prop_versioned_hint()}</p>
+				</Card.Content>
+			</Card.Root>
+		{/if}
+	{:else}
+		{@render sourceEditor()}
+	{/if}
 </div>
 
 <!-- Save as new version -->
@@ -218,8 +428,7 @@
 					await update({ reset: false, invalidateAll: false });
 					if (result.type === 'success') {
 						await invalidateAll();
-						body = data.version.body;
-						loadedVersion = data.version.versionNo;
+						resetToSaved();
 						saveNote = '';
 						saveOpen = false;
 					}
@@ -243,6 +452,7 @@
 				/>
 			</div>
 			<input type="hidden" name="body" value={body} />
+			{#if meta}<input type="hidden" name="meta" value={JSON.stringify(meta)} />{/if}
 			<input type="hidden" name="baseVersionNo" value={data.version.versionNo} />
 			{#if saveError}
 				<p role="alert" class="text-sm text-destructive">{saveError}</p>
@@ -369,3 +579,33 @@
 		</form>
 	</Dialog.Content>
 </Dialog.Root>
+
+{#snippet sourceEditor()}
+	<Card.Root class="gap-0 py-0">
+		<div class="flex items-center justify-between gap-3 border-b px-4 py-2">
+			<Label for="content-body" class="text-sm font-medium">
+				{config.language === 'css' ? m.content_body_css() : m.content_body_html()}
+			</Label>
+			<span class="text-xs text-muted-foreground">
+				{m.content_version_saved({
+					version: data.version.versionNo,
+					date: formatDateTime(data.version.createdAt, getLocale())
+				})}
+			</span>
+		</div>
+		<textarea
+			id="content-body"
+			bind:value={body}
+			onkeydown={onKeydown}
+			spellcheck="false"
+			autocapitalize="off"
+			autocomplete="off"
+			wrap="off"
+			placeholder={config.language === 'css'
+				? m.content_body_placeholder_css()
+				: m.content_body_placeholder_html()}
+			class="min-h-[60vh] w-full resize-y bg-transparent px-4 py-3 font-mono text-sm leading-relaxed [tab-size:2] outline-none placeholder:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+		></textarea>
+	</Card.Root>
+	<p class="text-xs text-muted-foreground">{m.content_editor_hint()}</p>
+{/snippet}

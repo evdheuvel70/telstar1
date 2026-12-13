@@ -112,3 +112,8 @@ export function contentPaths(kind: ContentKind) {
 			appPath(`${base}/${id}/compare`) + `?from=${from}&to=${to}`
 	};
 }
+
+/** Latest CSS of a style (used by the template preview). */
+export function styleCssPath(id: string): string {
+	return appPath(`/management/styles/${id}/style.css`);
+}

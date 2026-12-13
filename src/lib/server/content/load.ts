@@ -2,6 +2,8 @@ import { error } from '@sveltejs/kit';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ContentKind } from '#lib/content/kinds.js';
 import type { Database } from '#lib/database.types.js';
+import { parseTemplateMeta } from '#lib/content/template-meta.js';
+import { folderPath } from '#lib/folders.js';
 
 type Client = SupabaseClient<Database>;
 
@@ -23,7 +25,7 @@ export async function loadItem(supabase: Client, tenantId: string, kind: Content
 export async function loadVersion(supabase: Client, itemId: string, versionNo?: number) {
 	let query = supabase
 		.from('content_versions')
-		.select('id, version_no, body, note, created_by, created_at')
+		.select('id, version_no, body, meta, note, created_by, created_at')
 		.eq('item_id', itemId);
 	query =
 		versionNo === undefined
@@ -42,4 +44,54 @@ export async function loadFolders(supabase: Client, tenantId: string, kind: Cont
 		.eq('kind', kind);
 	if (err) error(500, err.message);
 	return data;
+}
+
+/** Templates with their latest version, for usage checks (styles, data models). */
+export async function latestTemplates(supabase: Client, tenantId?: string) {
+	let query = supabase
+		.from('content_items')
+		.select('id, name, latest:content_versions!content_items_latest_version_fkey (body, meta)')
+		.eq('kind', 'template');
+	if (tenantId) query = query.eq('tenant_id', tenantId);
+	const { data, error: err } = await query;
+	if (err) error(500, err.message);
+	return data.map((t) => ({
+		id: t.id,
+		name: t.name,
+		body: t.latest?.body ?? '',
+		meta: parseTemplateMeta(t.latest?.meta)
+	}));
+}
+
+/** Items of a section as picker options, labelled with their folder path, e.g. "Brand A / Letter". */
+export async function itemOptions(
+	supabase: Client,
+	tenantId: string,
+	table: 'content_items' | 'data_models',
+	folderKind: 'style' | 'data_model'
+) {
+	const base =
+		table === 'content_items'
+			? supabase
+					.from('content_items')
+					.select('id, name, folder_id')
+					.eq('tenant_id', tenantId)
+					.eq('kind', 'style')
+			: supabase.from('data_models').select('id, name, folder_id').eq('tenant_id', tenantId);
+	const [{ data: rows, error: err }, folders] = await Promise.all([
+		base.eq('archived', false),
+		supabase
+			.from('folders')
+			.select('id, parent_id, name')
+			.eq('tenant_id', tenantId)
+			.eq('kind', folderKind)
+	]);
+	if (err) error(500, err.message);
+	if (folders.error) error(500, folders.error.message);
+	return rows
+		.map((r) => ({
+			id: r.id,
+			label: [...folderPath(folders.data, r.folder_id).map((f) => f.name), r.name].join(' / ')
+		}))
+		.sort((a, b) => a.label.localeCompare(b.label));
 }
