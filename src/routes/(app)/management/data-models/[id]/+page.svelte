@@ -6,12 +6,12 @@
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
 	import Download from '@lucide/svelte/icons/download';
+	import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
 	import FolderPlus from '@lucide/svelte/icons/group';
 	import History from '@lucide/svelte/icons/history';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Save from '@lucide/svelte/icons/save';
-	import Settings from '@lucide/svelte/icons/settings-2';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import FieldPanel from '#lib/components/data-models/field-panel.svelte';
@@ -364,14 +364,6 @@
 				<Tabs.Trigger value="fields">{m.dm_tab_fields({ count: def.fields.length })}</Tabs.Trigger>
 				<Tabs.Trigger value="preview">{m.dm_tab_preview()}</Tabs.Trigger>
 			</Tabs.List>
-			<Button variant="outline" onclick={() => (detailsOpen = true)}>
-				<Settings />
-				{m.dm_details()}
-			</Button>
-			<Button variant="outline" href={historyHref}>
-				<History />
-				{m.dm_history()}
-			</Button>
 			<DropdownMenu.Root>
 				<DropdownMenu.Trigger>
 					{#snippet child({ props })}
@@ -397,6 +389,41 @@
 				<Save />
 				{m.dm_save_version()}
 			</Button>
+			<Button
+				variant="outline"
+				size="icon"
+				onclick={() => (detailsOpen = true)}
+				aria-label={m.dm_edit_details()}
+				title={m.dm_edit_details()}
+			>
+				<Pencil />
+			</Button>
+			<!-- Less frequently used actions. -->
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger>
+					{#snippet child({ props })}
+						<Button
+							variant="outline"
+							size="icon"
+							aria-label={m.common_more_actions()}
+							title={m.common_more_actions()}
+							{...props}
+						>
+							<EllipsisVertical />
+						</Button>
+					{/snippet}
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Content align="end" class="min-w-48">
+					<DropdownMenu.Item>
+						{#snippet child({ props })}
+							<a href={historyHref} {...props}>
+								<History />
+								{m.dm_view_history()}
+							</a>
+						{/snippet}
+					</DropdownMenu.Item>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
 		</div>
 	</div>
 
