@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import GitCompare from '@lucide/svelte/icons/git-compare';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+	import { PageHeader } from '#lib/components/page-header/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
+	import { dataModelCrumbs } from '#lib/data-models/crumbs.js';
 	import { formatDateTime, formErrorMessage } from '#lib/data-models/messages.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { dataModelPaths } from '#lib/paths.js';
@@ -16,6 +17,12 @@
 	let { data, form }: PageProps = $props();
 
 	const editorHref = $derived(dataModelPaths.editor(data.model.id));
+	// [Database] Data models / …folders / model (links back to the editor) / Version history.
+	const crumbs = $derived([
+		...dataModelCrumbs(data.folders, data.model.folderId),
+		{ label: data.model.name, href: editorHref },
+		{ label: m.dm_history() }
+	]);
 	const compareHref = (from: number, to: number) => dataModelPaths.compare(data.model.id, from, to);
 
 	const latestNo = $derived(data.versions[0]?.versionNo ?? 0);
@@ -27,21 +34,16 @@
 
 <svelte:head><title>{m.dm_history()} · {data.model.name} · Telstar1</title></svelte:head>
 
-<div class="flex flex-wrap items-center gap-3">
-	<Button variant="ghost" size="icon" href={editorHref} aria-label={m.common_back()}>
-		<ArrowLeft />
-	</Button>
-	<div>
-		<h1 class="text-2xl font-semibold tracking-tight">{m.dm_history()}</h1>
-		<p class="text-sm text-muted-foreground">{data.model.name}</p>
-	</div>
-	{#if data.versions.length > 1}
-		<Button class="ml-auto" href={compareHref(from, to)} disabled={from === to}>
-			<GitCompare />
-			{m.dm_compare_selected({ from, to })}
-		</Button>
-	{/if}
-</div>
+<PageHeader {crumbs} title={m.dm_history()}>
+	{#snippet actions()}
+		{#if data.versions.length > 1}
+			<Button href={compareHref(from, to)} disabled={from === to}>
+				<GitCompare />
+				{m.dm_compare_selected({ from, to })}
+			</Button>
+		{/if}
+	{/snippet}
+</PageHeader>
 
 {#if formErrorMessage(form)}
 	<p role="alert" class="text-sm text-destructive">{formErrorMessage(form)}</p>

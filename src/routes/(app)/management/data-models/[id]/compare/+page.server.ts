@@ -13,11 +13,17 @@ export const load: PageServerLoad = async ({ locals, cookies, params, url }) => 
 	const toNo = Number(url.searchParams.get('to')) || latest.version_no;
 	const fromNo = Number(url.searchParams.get('from')) || Math.max(1, toNo - 1);
 
-	const [from, to] = await Promise.all([
+	const [from, to, folders] = await Promise.all([
 		loadVersion(locals.supabase, model.id, fromNo),
-		loadVersion(locals.supabase, model.id, toNo)
+		loadVersion(locals.supabase, model.id, toNo),
+		locals.supabase
+			.from('folders')
+			.select('id, parent_id, name')
+			.eq('tenant_id', tenant.id)
+			.eq('kind', 'data_model')
 	]);
 	if (!from || !to) error(404);
+	if (folders.error) error(500, folders.error.message);
 	const names = await userNames(locals.supabase, [from.created_by, to.created_by]);
 	const describe = (v: NonNullable<typeof from>) => ({
 		versionNo: v.version_no,
@@ -28,7 +34,8 @@ export const load: PageServerLoad = async ({ locals, cookies, params, url }) => 
 	});
 
 	return {
-		model: { id: model.id, name: model.name },
+		model: { id: model.id, name: model.name, folderId: model.folder_id },
+		folders: folders.data,
 		latestNo: latest.version_no,
 		from: describe(from),
 		to: describe(to),

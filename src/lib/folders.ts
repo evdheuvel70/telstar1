@@ -31,9 +31,9 @@ export function flattenFolderTree(tree: FolderNode[]): FolderNode[] {
 }
 
 /** Folders from the root down to `id` (inclusive), for breadcrumbs. */
-export function folderPath(rows: FolderRow[], id: string | null): FolderRow[] {
+export function folderPath<T extends FolderRow>(rows: T[], id: string | null): T[] {
 	const byId = new Map(rows.map((r) => [r.id, r]));
-	const path: FolderRow[] = [];
+	const path: T[] = [];
 	let current = id ? byId.get(id) : undefined;
 	while (current && path.length < 50) {
 		path.unshift(current);

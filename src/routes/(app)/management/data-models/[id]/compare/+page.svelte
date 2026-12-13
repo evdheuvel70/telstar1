@@ -1,6 +1,6 @@
 <script lang="ts">
-	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
+	import { PageHeader } from '#lib/components/page-header/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -13,6 +13,7 @@
 		type GroupDefinition,
 		type Translatable
 	} from '#lib/data-models/definition.js';
+	import { dataModelCrumbs } from '#lib/data-models/crumbs.js';
 	import {
 		fieldSourceLabel,
 		fieldTypeLabel,
@@ -26,7 +27,12 @@
 
 	let { data }: PageProps = $props();
 
-	const historyHref = $derived(dataModelPaths.history(data.model.id));
+	const crumbs = $derived([
+		...dataModelCrumbs(data.folders, data.model.folderId),
+		{ label: data.model.name, href: dataModelPaths.editor(data.model.id) },
+		{ label: m.dm_history(), href: dataModelPaths.history(data.model.id) },
+		{ label: m.dm_compare_title() }
+	]);
 	const versionNumbers = $derived(
 		Array.from({ length: data.latestNo }, (_, i) => data.latestNo - i)
 	);
@@ -101,30 +107,21 @@
 
 <svelte:head><title>{m.dm_compare_title()} · {data.model.name} · Telstar1</title></svelte:head>
 
-<div class="flex flex-wrap items-center gap-3">
-	<Button variant="ghost" size="icon" href={historyHref} aria-label={m.common_back()}>
-		<ArrowLeft />
-	</Button>
-	<div>
-		<h1 class="text-2xl font-semibold tracking-tight">{m.dm_compare_title()}</h1>
-		<p class="text-sm text-muted-foreground">{data.model.name}</p>
-	</div>
-	<form method="GET" class="ml-auto flex flex-wrap items-end gap-2">
-		<div class="grid gap-1">
-			<Label for="from" class="text-xs">{m.dm_compare_from()}</Label>
+<PageHeader {crumbs} title={m.dm_compare_title()}>
+	{#snippet actions()}
+		<form method="GET" class="flex flex-wrap items-center gap-2">
+			<Label for="from" class="text-sm text-muted-foreground">{m.dm_compare_from()}</Label>
 			<NativeSelect id="from" name="from" value={String(data.from.versionNo)} class="w-24">
 				{#each versionNumbers as n (n)}<option value={String(n)}>v{n}</option>{/each}
 			</NativeSelect>
-		</div>
-		<div class="grid gap-1">
-			<Label for="to" class="text-xs">{m.dm_compare_to()}</Label>
+			<Label for="to" class="text-sm text-muted-foreground">{m.dm_compare_to()}</Label>
 			<NativeSelect id="to" name="to" value={String(data.to.versionNo)} class="w-24">
 				{#each versionNumbers as n (n)}<option value={String(n)}>v{n}</option>{/each}
 			</NativeSelect>
-		</div>
-		<Button type="submit" variant="outline">{m.dm_compare_button()}</Button>
-	</form>
-</div>
+			<Button type="submit" variant="outline">{m.dm_compare_button()}</Button>
+		</form>
+	{/snippet}
+</PageHeader>
 
 <div class="grid gap-3 md:grid-cols-[1fr_auto_1fr] md:items-center">
 	{#each [data.from, data.to] as v, i (i)}

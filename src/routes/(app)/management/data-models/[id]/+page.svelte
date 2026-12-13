@@ -22,7 +22,7 @@
 	import FieldPanel from '#lib/components/data-models/field-panel.svelte';
 	import FormPreview from '#lib/components/data-models/form-preview.svelte';
 	import TranslatableInput from '#lib/components/data-models/translatable-input.svelte';
-	import { PageHeader, type Crumb } from '#lib/components/page-header/index.js';
+	import { PageHeader } from '#lib/components/page-header/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -52,7 +52,8 @@
 		type ValidationIssue
 	} from '#lib/data-models/definition.js';
 	import { formErrorMessage, issueMessage } from '#lib/data-models/messages.js';
-	import { buildFolderTree, flattenFolderTree, folderPath } from '#lib/folders.js';
+	import { dataModelCrumbs } from '#lib/data-models/crumbs.js';
+	import { buildFolderTree, flattenFolderTree } from '#lib/folders.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { dataModelPaths } from '#lib/paths.js';
 	import { getLocale, locales } from '#lib/paraglide/runtime.js';
@@ -99,14 +100,10 @@
 	const csvHref = (delimiter: 'comma' | 'semicolon') =>
 		dataModelPaths.sampleCsv(data.model.id, delimiter);
 	const folders = $derived(flattenFolderTree(buildFolderTree(data.folders)));
-	// Breadcrumb: Management / Data models / parent folders. The model itself is the title.
-	const crumbs: Crumb[] = $derived([
-		{ label: m.nav_section_management() },
-		{ label: m.nav_data_models(), href: dataModelPaths.list(null) },
-		...folderPath(data.folders, data.model.folder_id).map((f) => ({
-			label: f.name,
-			href: dataModelPaths.list(f.id)
-		}))
+	// [Database] Data models / …folders / model (current page).
+	const crumbs = $derived([
+		...dataModelCrumbs(data.folders, data.model.folder_id),
+		{ label: data.model.name }
 	]);
 	const exportHref = $derived(dataModelPaths.exportJson(data.model.id));
 
@@ -183,11 +180,13 @@
 
 	// The side panels edit a copy (draft). Save puts it into the editor, Cancel throws it away.
 	// Nothing is stored until "Save version".
+	// Sheet convention: Cancel discards without asking. Only closing another way (X, Escape,
+	// clicking outside) with unsaved changes asks "Discard your changes?".
 	let fieldDraft: FieldDefinition | null = $state(null);
 	let fieldDraftIsNew = $state(false);
 	let groupDraft: GroupDefinition | null = $state(null);
 	let groupDraftIsNew = $state(false);
-	/** Set when the user tries to close a panel that has unsaved changes. */
+	/** Set when the user closes a panel with unsaved changes by X, Escape or clicking outside. */
 	let discardPrompt: 'field' | 'group' | null = $state(null);
 
 	const draftJson = (x: unknown) => JSON.stringify(x);
@@ -403,7 +402,22 @@
 <div class="flex flex-col gap-4">
 	<PageHeader {crumbs} title={data.model.name} description={data.model.description}>
 		{#snippet badges()}
-			<Badge variant="secondary">v{data.version.versionNo}</Badge>
+			<!-- The version badge links to the version history. -->
+			<Tooltip.Root>
+				<Tooltip.Trigger>
+					{#snippet child({ props })}
+						<a
+							{...props}
+							href={historyHref}
+							aria-label={m.dm_view_history_of({ version: data.version.versionNo })}
+							class="inline-flex w-fit shrink-0 items-center rounded-md border border-transparent bg-secondary px-2 py-0.5 text-xs font-medium whitespace-nowrap text-secondary-foreground transition-colors hover:bg-secondary/70 hover:text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+						>
+							v{data.version.versionNo}
+						</a>
+					{/snippet}
+				</Tooltip.Trigger>
+				<Tooltip.Content>{m.dm_history()}</Tooltip.Content>
+			</Tooltip.Root>
 			{#if dirty}
 				<Badge variant="outline" class="border-amber-500 text-amber-700 dark:text-amber-400">
 					{m.dm_unsaved()}
@@ -465,6 +479,11 @@
 								<span class="text-xs text-muted-foreground">{m.dm_export_saved_only()}</span>
 							{/if}
 						</span>
+					</DropdownMenu.Item>
+					<DropdownMenu.Separator />
+					<DropdownMenu.Item variant="destructive" onSelect={() => (deleteOpen = true)}>
+						<Trash2 />
+						{m.dm_delete_menu()}
 					</DropdownMenu.Item>
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>
@@ -657,7 +676,9 @@
 					/>
 				</div>
 				<Sheet.Footer class="flex-row justify-end border-t bg-background">
-					<Button variant="outline" onclick={() => closeFieldPanel()}>{m.common_cancel()}</Button>
+					<Button variant="outline" onclick={() => closeFieldPanel(true)}>
+						{m.common_cancel()}
+					</Button>
 					<Button type="submit" disabled={!fieldDraftChanged || fieldDraftIssues.length > 0}>
 						{fieldDraftIsNew ? m.dm_field_add_button() : m.common_save()}
 					</Button>
@@ -723,7 +744,9 @@
 					{/if}
 				</div>
 				<Sheet.Footer class="flex-row justify-end border-t bg-background">
-					<Button variant="outline" onclick={() => closeGroupPanel()}>{m.common_cancel()}</Button>
+					<Button variant="outline" onclick={() => closeGroupPanel(true)}>
+						{m.common_cancel()}
+					</Button>
 					<Button type="submit" disabled={!groupDraftChanged || groupDraftIssues.length > 0}>
 						{groupDraftIsNew ? m.dm_group_add_button() : m.common_save()}
 					</Button>
@@ -974,7 +997,7 @@
 	</Dialog.Content>
 </Dialog.Root>
 
-<!-- Details: name, description, folder, delete -->
+<!-- Details: name, description, folder -->
 <Dialog.Root bind:open={detailsOpen}>
 	<Dialog.Content>
 		<form
@@ -1014,21 +1037,11 @@
 				</NativeSelect>
 			</div>
 			{#if detailsError}<p role="alert" class="text-sm text-destructive">{detailsError}</p>{/if}
-			<Dialog.Footer class="sm:justify-between">
-				<Button
-					variant="ghost"
-					class="text-destructive"
-					onclick={() => ((detailsOpen = false), (deleteOpen = true))}
-				>
-					<Trash2 />
-					{m.dm_delete()}
+			<Dialog.Footer>
+				<Button variant="outline" onclick={() => (detailsOpen = false)}>
+					{m.common_cancel()}
 				</Button>
-				<div class="flex gap-2">
-					<Button variant="outline" onclick={() => (detailsOpen = false)}>
-						{m.common_cancel()}
-					</Button>
-					<Button type="submit">{m.common_save()}</Button>
-				</div>
+				<Button type="submit">{m.common_save()}</Button>
 			</Dialog.Footer>
 		</form>
 	</Dialog.Content>

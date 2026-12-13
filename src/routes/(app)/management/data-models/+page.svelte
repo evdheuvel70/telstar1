@@ -22,6 +22,7 @@
 	import { NativeSelect } from '#lib/components/ui/native-select/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
+	import { dataModelCrumbs } from '#lib/data-models/crumbs.js';
 	import { formatDateTime, formErrorMessage } from '#lib/data-models/messages.js';
 	import { buildFolderTree, descendantIds, flattenFolderTree, folderPath } from '#lib/folders.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -53,28 +54,25 @@
 	const needle = $derived(query.trim().toLowerCase());
 	const searching = $derived(needle.length > 0);
 
-	// Parent levels only; the current level is the page title.
-	const crumbs: Crumb[] = $derived(
-		currentFolder
-			? [
-					{ label: m.nav_section_management() },
-					{ label: m.nav_data_models(), href: folderHref(null) },
-					...path.slice(0, -1).map((f) => ({ label: f.name, href: folderHref(f.id) }))
-				]
-			: [{ label: m.nav_section_management() }]
-	);
+	// [Database] Data models / …folders; the last item is the current folder (or the root).
+	const crumbs: Crumb[] = $derived(dataModelCrumbs(data.folders, currentFolder?.id ?? null));
 
 	// Searching looks through all folders; otherwise show the current folder's contents.
 	const folders: BrowserFolder[] = $derived(
 		data.folders
 			.filter((f) =>
-				searching ? f.name.toLowerCase().includes(needle) : f.parent_id === data.currentFolderId
+				searching
+					? `${f.name} ${f.description}`.toLowerCase().includes(needle)
+					: f.parent_id === data.currentFolderId
 			)
 			.sort((a, b) => a.name.localeCompare(b.name))
 			.map((f) => ({
 				id: f.id,
 				name: f.name,
-				subtitle: searching ? folderName(f.parent_id) : undefined,
+				subtitle:
+					(searching
+						? [folderName(f.parent_id), f.description].filter(Boolean).join(' · ')
+						: f.description) || undefined,
 				meta: m.folder_item_count({ count: counts[f.id] ?? 0 })
 			}))
 	);
@@ -137,7 +135,11 @@
 	</div>
 {/if}
 
-<PageHeader {crumbs} title={currentFolder?.name ?? m.nav_data_models()}>
+<PageHeader
+	{crumbs}
+	title={currentFolder?.name ?? m.nav_data_models()}
+	description={currentFolder?.description}
+>
 	{#snippet actions()}
 		{#if currentFolder}
 			<Tooltip.Root>
@@ -267,6 +269,10 @@
 				<Label for="folder-name">{m.folder_name()}</Label>
 				<Input id="folder-name" name="name" required maxlength={120} autocomplete="off" />
 			</div>
+			<div class="grid gap-2">
+				<Label for="folder-description">{m.dm_field_description()}</Label>
+				<Textarea id="folder-description" name="description" rows={2} maxlength={2000} />
+			</div>
 			<Dialog.Footer>
 				<Button variant="outline" onclick={() => (newFolderOpen = false)}>
 					{m.common_cancel()}
@@ -281,31 +287,48 @@
 {#if currentFolder}
 	<Dialog.Root bind:open={editFolderOpen}>
 		<Dialog.Content>
-			<Dialog.Header>
-				<Dialog.Title>{m.folder_edit()}</Dialog.Title>
-			</Dialog.Header>
 			<form
 				method="POST"
 				action="?/renameFolder"
 				use:enhance={() =>
-					async ({ update }) => {
+					async ({ result, update }) => {
 						await update({ reset: false, navigate: false });
-						editFolderOpen = false;
+						if (result.type === 'success') editFolderOpen = false;
 					}}
-				class="grid gap-2"
+				class="grid gap-4"
 			>
+				<Dialog.Header>
+					<Dialog.Title>{m.folder_edit()}</Dialog.Title>
+					<Dialog.Description>{m.folder_edit_text()}</Dialog.Description>
+				</Dialog.Header>
 				<input type="hidden" name="id" value={currentFolder.id} />
-				<Label for="rename-folder">{m.folder_name()}</Label>
-				<div class="flex gap-2">
+				<div class="grid gap-2">
+					<Label for="rename-folder">{m.folder_name()}</Label>
 					<Input
 						id="rename-folder"
 						name="name"
 						value={currentFolder.name}
 						required
 						maxlength={120}
+						autocomplete="off"
 					/>
-					<Button type="submit" variant="secondary">{m.common_save()}</Button>
 				</div>
+				<div class="grid gap-2">
+					<Label for="folder-edit-description">{m.dm_field_description()}</Label>
+					<Textarea
+						id="folder-edit-description"
+						name="description"
+						value={currentFolder.description}
+						rows={2}
+						maxlength={2000}
+					/>
+				</div>
+				<Dialog.Footer>
+					<Button variant="outline" onclick={() => (editFolderOpen = false)}>
+						{m.common_cancel()}
+					</Button>
+					<Button type="submit">{m.common_save()}</Button>
+				</Dialog.Footer>
 			</form>
 		</Dialog.Content>
 	</Dialog.Root>
