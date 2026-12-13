@@ -7,6 +7,8 @@
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
 	import Download from '@lucide/svelte/icons/download';
 	import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
+	import FileDown from '@lucide/svelte/icons/file-down';
+	import FileUp from '@lucide/svelte/icons/file-up';
 	import FolderPlus from '@lucide/svelte/icons/group';
 	import History from '@lucide/svelte/icons/history';
 	import Pencil from '@lucide/svelte/icons/pencil';
@@ -30,6 +32,7 @@
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { compareDefinitions, droppedFieldNames } from '#lib/data-models/compare.js';
+	import { parseDataModelExport } from '#lib/data-models/export.js';
 	import {
 		fieldsByGroup,
 		newField,
@@ -101,6 +104,66 @@
 		dataModelPaths.sampleCsv(data.model.id, delimiter);
 	const folders = $derived(flattenFolderTree(buildFolderTree(data.folders)));
 	const backHref = $derived(dataModelPaths.list(data.model.folder_id));
+	const exportHref = $derived(dataModelPaths.exportJson(data.model.id));
+
+	// ------------------------------------------------------------------- import
+
+	// Import JSON puts the file's fields into the editor as unsaved changes. Nothing is stored
+	// until "Save version", which runs the usual checks (validation, fields in use).
+	let importInput: HTMLInputElement | null = $state(null);
+	let importOpen = $state(false);
+	let importFileName = $state('');
+	let importError = $state('');
+	let importResult: {
+		definition: DataModelDefinition;
+		name: string | null;
+		versionNo: number | null;
+	} | null = $state(null);
+	const importCounts = $derived.by(() => {
+		if (!importResult) return null;
+		const diff = compareDefinitions(def, sortFields(importResult.definition));
+		return {
+			fields: importResult.definition.fields.length,
+			groups: importResult.definition.groups.length,
+			added: diff.fields.filter((c) => c.kind === 'added').length,
+			removed: diff.fields.filter((c) => c.kind === 'removed').length,
+			changed: diff.fields.filter((c) => c.kind === 'changed').length
+		};
+	});
+
+	async function onImportFile(event: Event) {
+		const input = event.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		input.value = ''; // Allow picking the same file again.
+		if (!file) return;
+		importFileName = file.name;
+		importResult = null;
+		importError = '';
+		if (file.size > 2_000_000) {
+			importError = m.dm_import_error_format();
+		} else {
+			const result = parseDataModelExport(await file.text());
+			if (result.ok) importResult = result;
+			else
+				importError =
+					result.reason === 'json'
+						? m.dm_import_error_json()
+						: result.reason === 'version'
+							? m.dm_import_error_version()
+							: m.dm_import_error_format();
+		}
+		importOpen = true;
+	}
+
+	function applyImport() {
+		if (!importResult) return;
+		def = clone(sortFields(importResult.definition));
+		fieldDraft = null;
+		groupDraft = null;
+		saveNote = m.dm_import_note({ file: importFileName });
+		importOpen = false;
+		importResult = null;
+	}
 
 	// ------------------------------------------------------------------- fields
 
@@ -289,6 +352,7 @@
 	// ------------------------------------------------------------------- saving
 
 	let saveOpen = $state(false);
+	let saveNote = $state('');
 	let detailsOpen = $state(false);
 	let deleteOpen = $state(false);
 	let saving = $state(false);
@@ -421,6 +485,20 @@
 								{m.dm_view_history()}
 							</a>
 						{/snippet}
+					</DropdownMenu.Item>
+					<DropdownMenu.Separator />
+					<DropdownMenu.Item onSelect={() => importInput?.click()}>
+						<FileUp />
+						{m.dm_import_json()}
+					</DropdownMenu.Item>
+					<DropdownMenu.Item onSelect={() => (window.location.href = exportHref)}>
+						<FileDown />
+						<span class="grid">
+							{m.dm_export_json()}
+							{#if dirty}
+								<span class="text-xs text-muted-foreground">{m.dm_export_saved_only()}</span>
+							{/if}
+						</span>
 					</DropdownMenu.Item>
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>
@@ -821,6 +899,61 @@
 	</Dialog.Content>
 </Dialog.Root>
 
+<input
+	bind:this={importInput}
+	type="file"
+	accept=".json,application/json"
+	class="hidden"
+	onchange={onImportFile}
+/>
+
+<!-- Import JSON: check the file, then load it into the editor -->
+<Dialog.Root bind:open={importOpen}>
+	<Dialog.Content class="sm:max-w-lg">
+		<Dialog.Header>
+			<Dialog.Title>{m.dm_import_title()}</Dialog.Title>
+			<Dialog.Description>{importFileName}</Dialog.Description>
+		</Dialog.Header>
+		{#if importError}
+			<p role="alert" class="flex items-start gap-2 text-sm text-destructive">
+				<CircleAlert class="mt-0.5 size-4 shrink-0" />
+				{importError}
+			</p>
+		{:else if importResult && importCounts}
+			<div class="grid gap-3 text-sm">
+				{#if importResult.name}
+					<p>
+						{m.dm_import_source({
+							name: importResult.name,
+							version: importResult.versionNo ?? '-'
+						})}
+					</p>
+				{/if}
+				<p>{m.dm_import_contents({ fields: importCounts.fields, groups: importCounts.groups })}</p>
+				<ul class="grid gap-1">
+					{#if importCounts.added}<li>{m.dm_changes_added({ count: importCounts.added })}</li>{/if}
+					{#if importCounts.removed}<li>
+							{m.dm_changes_removed({ count: importCounts.removed })}
+						</li>{/if}
+					{#if importCounts.changed}<li>
+							{m.dm_changes_changed({ count: importCounts.changed })}
+						</li>{/if}
+				</ul>
+				<p class="text-muted-foreground">{m.dm_import_text()}</p>
+			</div>
+		{/if}
+		<Dialog.Footer>
+			<Button variant="outline" onclick={() => (importOpen = false)}>{m.common_cancel()}</Button>
+			{#if importResult}
+				<Button onclick={applyImport}>
+					<FileUp />
+					{m.dm_import_apply()}
+				</Button>
+			{/if}
+		</Dialog.Footer>
+	</Dialog.Content>
+</Dialog.Root>
+
 <!-- Save as new version -->
 <Dialog.Root bind:open={saveOpen}>
 	<Dialog.Content class="sm:max-w-xl">
@@ -836,6 +969,7 @@
 						await invalidateAll();
 						def = clone(sortFields(data.version.definition));
 						loadedVersion = data.version.versionNo;
+						saveNote = '';
 						saveOpen = false;
 					}
 					saving = false;
@@ -893,6 +1027,7 @@
 				<Textarea
 					id="save-note"
 					name="note"
+					bind:value={saveNote}
 					rows={3}
 					maxlength={500}
 					placeholder={m.dm_change_note_placeholder()}

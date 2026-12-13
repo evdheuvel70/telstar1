@@ -17,5 +17,6 @@ export const dataModelPaths = {
 	compare: (id: string, from: number, to: number) =>
 		appPath(`/management/data-models/${id}/compare`) + `?from=${from}&to=${to}`,
 	sampleCsv: (id: string, delimiter: 'comma' | 'semicolon') =>
-		appPath(`/management/data-models/${id}/sample.csv`) + `?delimiter=${delimiter}`
+		appPath(`/management/data-models/${id}/sample.csv`) + `?delimiter=${delimiter}`,
+	exportJson: (id: string) => appPath(`/management/data-models/${id}/export.json`)
 };
