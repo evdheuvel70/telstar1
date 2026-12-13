@@ -396,7 +396,7 @@
 									/>
 									{m.tpl_prop_margins_same()}
 								</label>
-								<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+								<div class="grid max-w-md grid-cols-2 gap-3 xl:max-w-none xl:grid-cols-4">
 									{#each sameMargins ? (['top'] as const) : marginSides as side (side)}
 										<div class="grid gap-1.5">
 											<Label for="tpl-margin-{side}" class="text-xs text-muted-foreground">
@@ -412,9 +412,9 @@
 													value={meta.page.margins[side]}
 													oninput={(e: Event) =>
 														setMargin(side, (e.currentTarget as HTMLInputElement).value)}
-													class="w-24"
+													class="w-24 min-w-0"
 												/>
-												<span class="text-sm text-muted-foreground">mm</span>
+												<span class="shrink-0 text-sm text-muted-foreground">mm</span>
 											</div>
 										</div>
 									{/each}
