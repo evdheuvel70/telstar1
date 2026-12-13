@@ -12,7 +12,7 @@ export const load: PageServerLoad = async ({ locals, cookies, url }) => {
 		await Promise.all([
 			locals.supabase
 				.from('folders')
-				.select('id, parent_id, name')
+				.select('id, parent_id, name, description')
 				.eq('tenant_id', tenant.id)
 				.eq('kind', 'data_model'),
 			locals.supabase

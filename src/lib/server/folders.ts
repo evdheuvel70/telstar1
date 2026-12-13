@@ -37,18 +37,27 @@ export async function createFolder(
 	form: FormData
 ) {
 	const name = str(form, 'name');
+	const description = str(form, 'description');
 	const parentId = str(form, 'parentId') || null;
 	if (!name) return failWith('folder_name_missing');
 
 	const { data, error } = await supabase
 		.from('folders')
-		.insert({ tenant_id: tenantId, kind, parent_id: parentId, name, created_by: userId })
+		.insert({
+			tenant_id: tenantId,
+			kind,
+			parent_id: parentId,
+			name,
+			description,
+			created_by: userId
+		})
 		.select('id')
 		.single();
 	if (error) return mapError(error);
 	return { action: 'folder' as const, folderId: data.id };
 }
 
+/** Name and description. */
 export async function renameFolder(supabase: Client, tenantId: string, form: FormData) {
 	const id = str(form, 'id');
 	const name = str(form, 'name');
@@ -56,7 +65,7 @@ export async function renameFolder(supabase: Client, tenantId: string, form: For
 
 	const { error } = await supabase
 		.from('folders')
-		.update({ name })
+		.update({ name, description: str(form, 'description') })
 		.eq('id', id)
 		.eq('tenant_id', tenantId);
 	if (error) return mapError(error);

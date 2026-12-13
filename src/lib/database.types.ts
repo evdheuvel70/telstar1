@@ -101,6 +101,7 @@ export type Database = {
 					kind: Database['public']['Enums']['folder_kind'];
 					parent_id: string | null;
 					name: string;
+					description: string;
 					created_by: string | null;
 					created_at: string;
 					updated_at: string;
@@ -111,6 +112,7 @@ export type Database = {
 					kind: Database['public']['Enums']['folder_kind'];
 					parent_id?: string | null;
 					name: string;
+					description?: string;
 					created_by?: string | null;
 					created_at?: string;
 					updated_at?: string;
@@ -121,6 +123,7 @@ export type Database = {
 					kind?: Database['public']['Enums']['folder_kind'];
 					parent_id?: string | null;
 					name?: string;
+					description?: string;
 					created_by?: string | null;
 					created_at?: string;
 					updated_at?: string;

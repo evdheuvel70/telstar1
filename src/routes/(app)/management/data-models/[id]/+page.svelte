@@ -460,6 +460,11 @@
 							{/if}
 						</span>
 					</DropdownMenu.Item>
+					<DropdownMenu.Separator />
+					<DropdownMenu.Item variant="destructive" onSelect={() => (deleteOpen = true)}>
+						<Trash2 />
+						{m.dm_delete_menu()}
+					</DropdownMenu.Item>
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>
 		{/snippet}
@@ -968,7 +973,7 @@
 	</Dialog.Content>
 </Dialog.Root>
 
-<!-- Details: name, description, folder, delete -->
+<!-- Details: name, description, folder -->
 <Dialog.Root bind:open={detailsOpen}>
 	<Dialog.Content>
 		<form
@@ -1008,21 +1013,11 @@
 				</NativeSelect>
 			</div>
 			{#if detailsError}<p role="alert" class="text-sm text-destructive">{detailsError}</p>{/if}
-			<Dialog.Footer class="sm:justify-between">
-				<Button
-					variant="ghost"
-					class="text-destructive"
-					onclick={() => ((detailsOpen = false), (deleteOpen = true))}
-				>
-					<Trash2 />
-					{m.dm_delete()}
+			<Dialog.Footer>
+				<Button variant="outline" onclick={() => (detailsOpen = false)}>
+					{m.common_cancel()}
 				</Button>
-				<div class="flex gap-2">
-					<Button variant="outline" onclick={() => (detailsOpen = false)}>
-						{m.common_cancel()}
-					</Button>
-					<Button type="submit">{m.common_save()}</Button>
-				</div>
+				<Button type="submit">{m.common_save()}</Button>
 			</Dialog.Footer>
 		</form>
 	</Dialog.Content>

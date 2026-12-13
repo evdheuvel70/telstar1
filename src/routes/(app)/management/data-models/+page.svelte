@@ -68,13 +68,18 @@
 	const folders: BrowserFolder[] = $derived(
 		data.folders
 			.filter((f) =>
-				searching ? f.name.toLowerCase().includes(needle) : f.parent_id === data.currentFolderId
+				searching
+					? `${f.name} ${f.description}`.toLowerCase().includes(needle)
+					: f.parent_id === data.currentFolderId
 			)
 			.sort((a, b) => a.name.localeCompare(b.name))
 			.map((f) => ({
 				id: f.id,
 				name: f.name,
-				subtitle: searching ? folderName(f.parent_id) : undefined,
+				subtitle:
+					(searching
+						? [folderName(f.parent_id), f.description].filter(Boolean).join(' · ')
+						: f.description) || undefined,
 				meta: m.folder_item_count({ count: counts[f.id] ?? 0 })
 			}))
 	);
@@ -137,7 +142,11 @@
 	</div>
 {/if}
 
-<PageHeader {crumbs} title={currentFolder?.name ?? m.nav_data_models()}>
+<PageHeader
+	{crumbs}
+	title={currentFolder?.name ?? m.nav_data_models()}
+	description={currentFolder?.description}
+>
 	{#snippet actions()}
 		{#if currentFolder}
 			<Tooltip.Root>
@@ -267,6 +276,10 @@
 				<Label for="folder-name">{m.folder_name()}</Label>
 				<Input id="folder-name" name="name" required maxlength={120} autocomplete="off" />
 			</div>
+			<div class="grid gap-2">
+				<Label for="folder-description">{m.dm_field_description()}</Label>
+				<Textarea id="folder-description" name="description" rows={2} maxlength={2000} />
+			</div>
 			<Dialog.Footer>
 				<Button variant="outline" onclick={() => (newFolderOpen = false)}>
 					{m.common_cancel()}
@@ -281,31 +294,48 @@
 {#if currentFolder}
 	<Dialog.Root bind:open={editFolderOpen}>
 		<Dialog.Content>
-			<Dialog.Header>
-				<Dialog.Title>{m.folder_edit()}</Dialog.Title>
-			</Dialog.Header>
 			<form
 				method="POST"
 				action="?/renameFolder"
 				use:enhance={() =>
-					async ({ update }) => {
+					async ({ result, update }) => {
 						await update({ reset: false, navigate: false });
-						editFolderOpen = false;
+						if (result.type === 'success') editFolderOpen = false;
 					}}
-				class="grid gap-2"
+				class="grid gap-4"
 			>
+				<Dialog.Header>
+					<Dialog.Title>{m.folder_edit()}</Dialog.Title>
+					<Dialog.Description>{m.folder_edit_text()}</Dialog.Description>
+				</Dialog.Header>
 				<input type="hidden" name="id" value={currentFolder.id} />
-				<Label for="rename-folder">{m.folder_name()}</Label>
-				<div class="flex gap-2">
+				<div class="grid gap-2">
+					<Label for="rename-folder">{m.folder_name()}</Label>
 					<Input
 						id="rename-folder"
 						name="name"
 						value={currentFolder.name}
 						required
 						maxlength={120}
+						autocomplete="off"
 					/>
-					<Button type="submit" variant="secondary">{m.common_save()}</Button>
 				</div>
+				<div class="grid gap-2">
+					<Label for="folder-edit-description">{m.dm_field_description()}</Label>
+					<Textarea
+						id="folder-edit-description"
+						name="description"
+						value={currentFolder.description}
+						rows={2}
+						maxlength={2000}
+					/>
+				</div>
+				<Dialog.Footer>
+					<Button variant="outline" onclick={() => (editFolderOpen = false)}>
+						{m.common_cancel()}
+					</Button>
+					<Button type="submit">{m.common_save()}</Button>
+				</Dialog.Footer>
 			</form>
 		</Dialog.Content>
 	</Dialog.Root>
