@@ -206,13 +206,15 @@
 	],
 	"dm_dropped_used_warning": "Sjablonen gebruiken deze velden, die in deze versie verwijderd of hernoemd zijn: {names}. Die sjablonen tonen lege waarden totdat ze zijn aangepast.",
 	"dm_dropped_used_confirm": "Ik begrijp het, toch opslaan",
-	"dm_tab_fields": [
+	"dm_view_fields": "Velden",
+	"dm_view_switch": "Weergave",
+	"dm_field_count": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],
 			"selectors": ["countPlural"],
 			"match": {
-				"countPlural=one": "Velden ({count})",
-				"countPlural=other": "Velden ({count})"
+				"countPlural=one": "{count} veld",
+				"countPlural=other": "{count} velden"
 			}
 		}
 	],
@@ -231,12 +233,19 @@
 	"dm_add_group": "Groep toevoegen",
 	"dm_add_field_to_group": "Veld aan deze groep toevoegen",
 	"dm_edit_group": "Groep bewerken",
+	"dm_groups_hint": "Groepen worden als aparte blokken getoond in het formulier voor een nieuwe communicatie.",
+	"dm_drag_field": "Sleep om het veld te verplaatsen",
+	"dm_drag_group": "Sleep om de groep te verplaatsen",
+	"dm_expand_group": "Groep uitklappen",
+	"dm_collapse_group": "Groep inklappen",
+	"dm_group_actions": "Groepsacties",
+	"dm_field_actions": "Acties voor {name}",
+	"dm_edit_field": "Veld bewerken",
+	"dm_type_list_count": "{type} ({count} opties)",
 	"dm_move_group_up": "Groep omhoog",
 	"dm_move_group_down": "Groep omlaag",
-	"dm_groups_hint": "Groepen worden als aparte blokken getoond in het formulier voor een nieuwe communicatie.",
 	"dm_no_fields": "Nog geen velden. Voeg een veld toe om te beginnen.",
 	"dm_group_empty": "Nog geen velden in deze groep.",
-	"dm_ungrouped": "Niet in een groep",
 	"dm_unnamed_field": "(geen naam)",
 	"dm_untitled_group": "(groep zonder titel)",
 	"dm_in_use": "In gebruik",
@@ -352,15 +361,5 @@
 	"dm_discard_text": "Je hebt in dit paneel iets gewijzigd maar niet opgeslagen. Als je het sluit, gaan deze wijzigingen verloren.",
 	"dm_keep_editing": "Verder bewerken",
 	"dm_discard": "Wijzigingen weggooien",
-	"dm_field_delete_text": "Verwijdert het veld uit het model bij het opslaan van de volgende versie.",
-	"dm_field_count": [
-		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
-			"match": {
-				"countPlural=one": "{count} veld",
-				"countPlural=other": "{count} velden"
-			}
-		}
-	]
+	"dm_field_delete_text": "Verwijdert het veld uit het model bij het opslaan van de volgende versie."
 }

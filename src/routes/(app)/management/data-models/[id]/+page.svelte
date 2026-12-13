@@ -1,21 +1,22 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { beforeNavigate, invalidateAll } from '$app/navigation';
-	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
-	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
 	import Download from '@lucide/svelte/icons/download';
+	import Eye from '@lucide/svelte/icons/eye';
 	import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
 	import FileDown from '@lucide/svelte/icons/file-down';
 	import FileUp from '@lucide/svelte/icons/file-up';
 	import FolderPlus from '@lucide/svelte/icons/group';
 	import History from '@lucide/svelte/icons/history';
+	import List from '@lucide/svelte/icons/list';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Save from '@lucide/svelte/icons/save';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
+	import FieldList from '#lib/components/data-models/field-list.svelte';
 	import FieldPanel from '#lib/components/data-models/field-panel.svelte';
 	import FormPreview from '#lib/components/data-models/form-preview.svelte';
 	import TranslatableInput from '#lib/components/data-models/translatable-input.svelte';
@@ -28,13 +29,12 @@
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { NativeSelect } from '#lib/components/ui/native-select/index.js';
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
-	import * as Table from '#lib/components/ui/table/index.js';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
+	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { compareDefinitions, droppedFieldNames } from '#lib/data-models/compare.js';
 	import { parseDataModelExport } from '#lib/data-models/export.js';
 	import {
-		fieldsByGroup,
 		newField,
 		newId,
 		normaliseField,
@@ -48,8 +48,6 @@
 		type ValidationIssue
 	} from '#lib/data-models/definition.js';
 	import {
-		fieldSourceLabel,
-		fieldTypeLabel,
 		formatDateTime,
 		formErrorMessage,
 		issueMessage
@@ -58,7 +56,6 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { dataModelPaths } from '#lib/paths.js';
 	import { getLocale, locales } from '#lib/paraglide/runtime.js';
-	import { cn } from '#lib/utils.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -83,7 +80,6 @@
 
 	const saved = $derived(sortFields(data.version.definition));
 	const dirty = $derived(JSON.stringify(sortFields(def)) !== JSON.stringify(saved));
-	const sections = $derived(fieldsByGroup(def));
 	const issues = $derived(validateDefinition(def, data.defaultLocale));
 	const issuesFor = (id: string): ValidationIssue[] => issues.filter((i) => i.targetId === id);
 	const uiLocale = $derived(getLocale());
@@ -274,17 +270,6 @@
 		discardPrompt = null;
 	}
 
-	function moveField(id: string, delta: -1 | 1) {
-		const section = sections.find((s) => s.fields.some((f) => f.id === id));
-		if (!section) return;
-		const pos = section.fields.findIndex((f) => f.id === id);
-		const other = section.fields[pos + delta];
-		if (!other) return;
-		const a = def.fields.findIndex((f) => f.id === id);
-		const b = def.fields.findIndex((f) => f.id === other.id);
-		[def.fields[a], def.fields[b]] = [def.fields[b], def.fields[a]];
-	}
-
 	let pendingDelete: FieldDefinition | null = $state(null);
 
 	function requestDeleteField(f: FieldDefinition) {
@@ -292,6 +277,12 @@
 			fieldDraft = null; // Never added, so nothing to delete.
 			return;
 		}
+		if (isUsed(f)) pendingDelete = f;
+		else deleteField(f.id);
+	}
+
+	/** Delete from the list's menu: ask first when templates use the field. */
+	function deleteFieldFromList(f: FieldDefinition) {
 		if (isUsed(f)) pendingDelete = f;
 		else deleteField(f.id);
 	}
@@ -332,14 +323,6 @@
 		}
 		groupDraft = null;
 		discardPrompt = null;
-	}
-
-	function moveGroup(id: string, delta: -1 | 1) {
-		const i = def.groups.findIndex((g) => g.id === id);
-		const j = i + delta;
-		if (i < 0 || j < 0 || j >= def.groups.length) return;
-		[def.groups[i], def.groups[j]] = [def.groups[j], def.groups[i]];
-		def = sortFields(def);
 	}
 
 	function deleteGroup(id: string) {
@@ -395,7 +378,8 @@
 
 <svelte:head><title>{data.model.name} · {m.nav_data_models()} · Telstar1</title></svelte:head>
 
-<!-- The tabs wrap the whole page so the Fields / Form preview switch can sit in the header. -->
+<!-- The tabs wrap the toolbar and both views. The edited definition lives in this page, so
+     switching views keeps unsaved changes and open panels. -->
 <Tabs.Root value="fields" class="gap-4">
 	<div class="flex flex-wrap items-start gap-3">
 		<Button variant="ghost" size="icon" href={backHref} aria-label={m.common_back()}>
@@ -424,10 +408,6 @@
 			</p>
 		</div>
 		<div class="flex flex-wrap items-center gap-2">
-			<Tabs.List>
-				<Tabs.Trigger value="fields">{m.dm_tab_fields({ count: def.fields.length })}</Tabs.Trigger>
-				<Tabs.Trigger value="preview">{m.dm_tab_preview()}</Tabs.Trigger>
-			</Tabs.List>
 			<DropdownMenu.Root>
 				<DropdownMenu.Trigger>
 					{#snippet child({ props })}
@@ -514,205 +494,62 @@
 		</div>
 	{/if}
 
-	<Tabs.Content value="fields" class="grid gap-3">
-		<div class="flex flex-wrap gap-2">
-			<Button size="sm" onclick={() => addField(null)}>
-				<Plus />
-				{m.dm_add_field()}
-			</Button>
-			<Button size="sm" variant="outline" onclick={addGroup}>
-				<FolderPlus />
-				{m.dm_add_group()}
-			</Button>
-			{#if issues.length}
-				<span class="flex items-center gap-1 self-center text-sm text-destructive">
-					<CircleAlert class="size-4" />
-					{m.dm_issue_count({ count: issues.length })}
-				</span>
-			{/if}
-			<p class="ml-auto self-center text-xs text-muted-foreground">{m.dm_groups_hint()}</p>
+	<!-- Toolbar directly above the field list / form preview. -->
+	<div class="flex flex-wrap items-center gap-2">
+		<Button size="sm" onclick={() => addField(null)}>
+			<Plus />
+			{m.dm_add_field()}
+		</Button>
+		<Tooltip.Root>
+			<Tooltip.Trigger onclick={addGroup}>
+				{#snippet child({ props })}
+					<Button size="sm" variant="outline" {...props}>
+						<FolderPlus />
+						{m.dm_add_group()}
+					</Button>
+				{/snippet}
+			</Tooltip.Trigger>
+			<Tooltip.Content>{m.dm_groups_hint()}</Tooltip.Content>
+		</Tooltip.Root>
+		{#if issues.length}
+			<span class="flex items-center gap-1 text-sm text-destructive">
+				<CircleAlert class="size-4" />
+				{m.dm_issue_count({ count: issues.length })}
+			</span>
+		{/if}
+		<div class="ml-auto flex items-center gap-3">
+			<span class="text-sm text-muted-foreground">
+				{m.dm_field_count({ count: def.fields.length })}
+			</span>
+			<Tabs.List aria-label={m.dm_view_switch()}>
+				{#each [{ value: 'fields', label: m.dm_view_fields(), Icon: List }, { value: 'preview', label: m.dm_tab_preview(), Icon: Eye }] as view (view.value)}
+					<Tabs.Trigger
+						value={view.value}
+						aria-label={view.label}
+						title={view.label}
+						class="px-2.5 text-muted-foreground data-[state=active]:text-foreground"
+					>
+						<view.Icon />
+					</Tabs.Trigger>
+				{/each}
+			</Tabs.List>
 		</div>
+	</div>
 
+	<Tabs.Content value="fields" class="grid gap-3">
 		<Card.Root class="py-0">
-			<Table.Root>
-				<Table.Header>
-					<Table.Row>
-						<Table.Head class="w-20 pl-4">
-							<span class="sr-only">{m.dm_col_order()}</span>
-						</Table.Head>
-						<Table.Head>{m.dm_field_name()}</Table.Head>
-						<Table.Head>{m.dm_field_label()}</Table.Head>
-						<Table.Head>{m.dm_field_type()}</Table.Head>
-						<Table.Head>{m.dm_field_source()}</Table.Head>
-						<Table.Head>{m.dm_col_required()}</Table.Head>
-						<Table.Head class="w-12 pr-4">
-							<span class="sr-only">{m.common_actions()}</span>
-						</Table.Head>
-					</Table.Row>
-				</Table.Header>
-				<Table.Body>
-					{#if def.fields.length === 0 && def.groups.length === 0}
-						<Table.Row>
-							<Table.Cell
-								colspan={7}
-								class="py-10 text-center whitespace-normal text-muted-foreground"
-							>
-								{m.dm_no_fields()}
-							</Table.Cell>
-						</Table.Row>
-					{/if}
-					{#each sections as section, sectionIndex (section.group?.id ?? 'ungrouped')}
-						{#if section.group}
-							{@const group = section.group}
-							{@const groupIssues = issuesFor(group.id)}
-							<Table.Row class="bg-muted/40 hover:bg-muted/60">
-								<Table.Cell class="pl-4">
-									<div class="flex">
-										<Button
-											variant="ghost"
-											size="icon"
-											class="size-7"
-											aria-label={m.dm_move_group_up()}
-											disabled={sectionIndex === 1}
-											onclick={() => moveGroup(group.id, -1)}
-										>
-											<ArrowUp />
-										</Button>
-										<Button
-											variant="ghost"
-											size="icon"
-											class="size-7"
-											aria-label={m.dm_move_group_down()}
-											disabled={sectionIndex === sections.length - 1}
-											onclick={() => moveGroup(group.id, 1)}
-										>
-											<ArrowDown />
-										</Button>
-									</div>
-								</Table.Cell>
-								<Table.Cell colspan={5} class="whitespace-normal">
-									<button type="button" class="text-left" onclick={() => openGroup(group.id)}>
-										<span class="font-semibold">{t(group.title) || m.dm_untitled_group()}</span>
-										{#if t(group.description)}
-											<span class="ml-2 text-xs text-muted-foreground">{t(group.description)}</span>
-										{/if}
-										{#if groupIssues.length}
-											<span class="ml-2 inline-flex items-center gap-1 text-xs text-destructive">
-												<CircleAlert class="size-3.5" />{issueMessage(groupIssues[0])}
-											</span>
-										{/if}
-									</button>
-								</Table.Cell>
-								<Table.Cell class="pr-4">
-									<div class="flex justify-end">
-										<Button
-											variant="ghost"
-											size="icon"
-											class="size-7"
-											aria-label={m.dm_add_field_to_group()}
-											onclick={() => addField(group.id)}
-										>
-											<Plus />
-										</Button>
-										<Button
-											variant="ghost"
-											size="icon"
-											class="size-7"
-											aria-label={m.dm_edit_group()}
-											onclick={() => openGroup(group.id)}
-										>
-											<Pencil />
-										</Button>
-									</div>
-								</Table.Cell>
-							</Table.Row>
-							{#if section.fields.length === 0}
-								<Table.Row>
-									<Table.Cell colspan={7} class="py-3 pl-14 text-xs text-muted-foreground">
-										{m.dm_group_empty()}
-									</Table.Cell>
-								</Table.Row>
-							{/if}
-						{:else if def.groups.length > 0 && section.fields.length > 0}
-							<Table.Row class="bg-muted/40 hover:bg-muted/40">
-								<Table.Cell colspan={7} class="pl-14 text-xs font-medium text-muted-foreground">
-									{m.dm_ungrouped()}
-								</Table.Cell>
-							</Table.Row>
-						{/if}
-						{#each section.fields as field, i (field.id)}
-							{@const fieldIssues = issuesFor(field.id)}
-							<Table.Row
-								class={cn('cursor-pointer', fieldDraft?.id === field.id && 'bg-accent')}
-								onclick={() => openField(field.id)}
-							>
-								<Table.Cell class="pl-4" onclick={(e: MouseEvent) => e.stopPropagation()}>
-									<div class="flex">
-										<Button
-											variant="ghost"
-											size="icon"
-											class="size-7"
-											aria-label={m.common_move_up()}
-											disabled={i === 0}
-											onclick={() => moveField(field.id, -1)}
-										>
-											<ArrowUp />
-										</Button>
-										<Button
-											variant="ghost"
-											size="icon"
-											class="size-7"
-											aria-label={m.common_move_down()}
-											disabled={i === section.fields.length - 1}
-											onclick={() => moveField(field.id, 1)}
-										>
-											<ArrowDown />
-										</Button>
-									</div>
-								</Table.Cell>
-								<Table.Cell class={cn('font-mono text-[13px]', section.group && 'pl-6')}>
-									<button
-										type="button"
-										class="text-left hover:underline"
-										onclick={() => openField(field.id)}
-									>
-										{field.name || m.dm_unnamed_field()}
-									</button>
-									{#if isUsed(field)}
-										<Badge variant="outline" class="ml-1">{m.dm_in_use()}</Badge>
-									{/if}
-								</Table.Cell>
-								<Table.Cell class="max-w-64 truncate">{t(field.label)}</Table.Cell>
-								<Table.Cell>
-									{fieldTypeLabel[field.type]()}
-									{#if field.type === 'list'}
-										<span class="text-xs text-muted-foreground">
-											({field.options?.length ?? 0})
-										</span>
-									{/if}
-								</Table.Cell>
-								<Table.Cell>
-									<Badge variant={field.source === 'userinput' ? 'default' : 'secondary'}>
-										{fieldSourceLabel[field.source]()}
-									</Badge>
-								</Table.Cell>
-								<Table.Cell>{field.required ? m.common_yes() : ''}</Table.Cell>
-								<Table.Cell class="pr-4 text-right">
-									{#if fieldIssues.length}
-										<span
-											title={fieldIssues.map(issueMessage).join('\n')}
-											class="inline-flex text-destructive"
-										>
-											<CircleAlert class="size-4" />
-											<span class="sr-only">{fieldIssues.map(issueMessage).join(' ')}</span>
-										</span>
-									{/if}
-								</Table.Cell>
-							</Table.Row>
-						{/each}
-					{/each}
-				</Table.Body>
-			</Table.Root>
+			<FieldList
+				bind:def
+				activeFieldId={fieldDraft?.id ?? null}
+				{issuesFor}
+				{isUsed}
+				{t}
+				onOpenField={openField}
+				onOpenGroup={openGroup}
+				onAddField={addField}
+				onDeleteField={deleteFieldFromList}
+				onDeleteGroup={deleteGroup}
+			/>
 		</Card.Root>
 	</Tabs.Content>
 
