@@ -653,5 +653,11 @@
 		}
 	],
 	"vs_aspect_sample_data": "sample data",
-	"vs_sum_sample_data_updated": "Updated sample data"
+	"vs_sum_sample_data_updated": "Updated sample data",
+	"tpl_download_html": "Download HTML",
+	"tpl_download_html_hint": "Personalized HTML for the first recipient in the sample data, with the stylesheet and page settings included. Uses the editor as it is now, unsaved changes included.",
+	"tpl_download_blocked_no_sample": "Add sample data on the Sample data tab first.",
+	"tpl_download_blocked_no_recipients": "The sample data has no recipients. Add at least one on the Sample data tab.",
+	"tpl_download_blocked_invalid": "The sample data is not valid. Fix it on the Sample data tab first.",
+	"tpl_download_failed": "The template could not be personalized (Handlebars error):"
 }

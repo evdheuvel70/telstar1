@@ -5,6 +5,7 @@
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
 	import CircleCheck from '@lucide/svelte/icons/circle-check';
 	import Code from '@lucide/svelte/icons/code';
+	import Download from '@lucide/svelte/icons/download';
 	import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
 	import Eye from '@lucide/svelte/icons/eye';
 	import Link from '@lucide/svelte/icons/link';
@@ -42,6 +43,7 @@
 		MAX_MARGIN,
 		marginSides,
 		pageSizeList,
+		outputDocument,
 		previewDocument,
 		type TemplateMeta
 	} from '#lib/content/template-meta.js';
@@ -55,6 +57,7 @@
 	} from '#lib/content/sample-data.js';
 	import { contentErrorMessage } from '#lib/content/messages.js';
 	import { fieldTypeLabel, formatDateTime } from '#lib/data-models/messages.js';
+	import { recipientContext, renderTemplate } from '#lib/content/render.js';
 	import type { FolderRow } from '#lib/folders.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
@@ -209,15 +212,82 @@
 	// The preview uses the latest CSS of the selected stylesheet, fetched when needed.
 	let styleCss = $state<{ id: string; css: string } | null>(null);
 	let styleError = $state(false);
+	async function fetchStyleCss(id: string): Promise<string> {
+		if (styleCss?.id === id) return styleCss.css;
+		const r = await fetch(styleCssPath(id));
+		if (!r.ok) throw new Error(String(r.status));
+		const css = await r.text();
+		styleCss = { id, css };
+		return css;
+	}
 	$effect(() => {
 		const id = meta?.styleId;
 		if (!previewing || !id || styleCss?.id === id) return;
 		styleError = false;
-		fetch(styleCssPath(id))
-			.then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
-			.then((css) => (styleCss = { id, css }))
-			.catch(() => (styleError = true));
+		fetchStyleCss(id).catch(() => (styleError = true));
 	});
+
+	// ------------------------------------------------------------- download HTML
+
+	/** Why Download HTML is not available, or '' when it is. */
+	const downloadBlocked = $derived(
+		!sampleParse.ok
+			? m.tpl_download_blocked_invalid()
+			: !sampleParse.value
+				? m.tpl_download_blocked_no_sample()
+				: sampleParse.value.recipients.length === 0
+					? m.tpl_download_blocked_no_recipients()
+					: ''
+	);
+	let downloadError = $state('');
+	let downloading = $state(false);
+
+	/**
+	 * Personalizes the HTML as it is in the editor (unsaved changes included) for the first
+	 * recipient of the sample data, and downloads it as a standalone file: stylesheet inlined,
+	 * page size and margins as @page.
+	 */
+	async function downloadHtml() {
+		if (!meta || downloadBlocked || !sampleParse.ok || !sampleParse.value) return;
+		downloadError = '';
+		const context = recipientContext(sampleParse.value, 0);
+		if (!context) return;
+		const result = renderTemplate(body, context);
+		if (!result.ok) {
+			downloadError = result.error;
+			return;
+		}
+		downloading = true;
+		try {
+			let css = '';
+			if (meta.styleId) {
+				try {
+					css = await fetchStyleCss(meta.styleId);
+				} catch {
+					downloadError = m.tpl_preview_style_error();
+					return;
+				}
+			}
+			const file = new Blob([outputDocument(result.html, css, meta)], {
+				type: 'text/html;charset=utf-8'
+			});
+			const url = URL.createObjectURL(file);
+			const link = document.createElement('a');
+			link.href = url;
+			link.download = `${fileSlug(data.item.name)}.html`;
+			link.click();
+			setTimeout(() => URL.revokeObjectURL(url), 1000);
+		} finally {
+			downloading = false;
+		}
+	}
+	const fileSlug = (name: string) =>
+		name
+			.normalize('NFKD')
+			.replace(/[\u0300-\u036f]/g, '')
+			.replace(/[^A-Za-z0-9]+/g, '-')
+			.replace(/^-|-$/g, '')
+			.toLowerCase() || 'template';
 	const previewHtml = $derived(
 		meta && previewing
 			? previewDocument(
@@ -396,8 +466,29 @@
 						{/if}
 					</p>
 				{/if}
+				<div class="ml-auto">
+					<Tooltip.Root>
+						<Tooltip.Trigger>
+							{#snippet child({ props })}
+								<!-- A disabled button gets no hover, so the wrapper shows why. -->
+								<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+								<span {...props} tabindex={downloadBlocked ? 0 : -1} class="inline-flex">
+									<Button
+										size="sm"
+										variant="outline"
+										onclick={downloadHtml}
+										disabled={!!downloadBlocked || downloading}
+									>
+										<Download />
+										{m.tpl_download_html()}
+									</Button>
+								</span>
+							{/snippet}
+						</Tooltip.Trigger>
+						<Tooltip.Content>{downloadBlocked || m.tpl_download_html_hint()}</Tooltip.Content>
+					</Tooltip.Root>
+				</div>
 				<Tabs.Root
-					class="ml-auto"
 					value={previewing ? 'preview' : 'source'}
 					onValueChange={(v) => (previewing = v === 'preview')}
 				>
@@ -425,6 +516,15 @@
 					</Tabs.List>
 				</Tabs.Root>
 			</div>
+			{#if downloadError}
+				<div
+					role="alert"
+					class="grid gap-1 rounded-md border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+				>
+					<p class="font-medium">{m.tpl_download_failed()}</p>
+					<pre class="overflow-x-auto font-mono text-xs whitespace-pre-wrap">{downloadError}</pre>
+				</div>
+			{/if}
 			{#if previewing}
 				<Card.Root class="overflow-hidden py-0">
 					<!-- No scripts, no access to the app: the template is only displayed. -->

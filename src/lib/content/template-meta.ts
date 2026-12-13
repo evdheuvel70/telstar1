@@ -70,6 +70,23 @@ export function parseTemplateMeta(raw: unknown): TemplateMeta {
 	};
 }
 
+/** Puts `head` (style elements) into the document's head, adding html/head/body as needed. */
+function withHead(html: string, head: string): string {
+	if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, (h) => `${h}\n${head}`);
+	if (/<html[^>]*>/i.test(html)) {
+		return html.replace(/<html[^>]*>/i, (h) => `${h}\n<head>${head}</head>`);
+	}
+	return `<!doctype html>\n<html><head><meta charset="utf-8">${head}</head><body>${html}</body></html>`;
+}
+
+const styleTag = (css: string) => `<style>${css.replace(/<\/style/gi, '<\\/style')}</style>`;
+
+/** Page size and margins for print (Chromium, and so Gotenberg, honours @page). */
+const pageRule = (meta: TemplateMeta) => {
+	const { top, right, bottom, left } = meta.page.margins;
+	return `@page { size: ${meta.page.size}; margin: ${top}mm ${right}mm ${bottom}mm ${left}mm; }`;
+};
+
 /**
  * The document shown in the Design preview: the template's HTML with the stylesheet's CSS, laid
  * out as a page of the chosen size with the margins as padding. Handlebars fields stay as typed.
@@ -77,7 +94,7 @@ export function parseTemplateMeta(raw: unknown): TemplateMeta {
 export function previewDocument(html: string, css: string, meta: TemplateMeta): string {
 	const { width, height } = pageSizes[meta.page.size];
 	const { top, right, bottom, left } = meta.page.margins;
-	const page = `@page { size: ${meta.page.size}; margin: ${top}mm ${right}mm ${bottom}mm ${left}mm; }
+	const page = `${pageRule(meta)}
 @media screen {
 	html { background: #e5e5e5; }
 	body { box-sizing: border-box; width: ${width}mm; min-height: ${height}mm; margin: 24px auto;
@@ -85,12 +102,15 @@ export function previewDocument(html: string, css: string, meta: TemplateMeta): 
 		box-shadow: 0 1px 4px rgb(0 0 0 / 0.2); }
 }`;
 	// Page layout first, so the stylesheet can still style the body.
-	const head = `<style>${page}</style>\n<style>${css.replace(/<\/style/gi, '<\\/style')}</style>`;
-	if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, (h) => `${h}\n${head}`);
-	if (/<html[^>]*>/i.test(html)) {
-		return html.replace(/<html[^>]*>/i, (h) => `${h}\n<head>${head}</head>`);
-	}
-	return `<!doctype html>\n<html><head><meta charset="utf-8">${head}</head><body>${html}</body></html>`;
+	return withHead(html, `${styleTag(page)}\n${styleTag(css)}`);
+}
+
+/**
+ * A standalone document for output: personalized HTML with the stylesheet inlined and the page
+ * size and margins as an @page rule, ready to be printed to PDF (e.g. by Gotenberg).
+ */
+export function outputDocument(html: string, css: string, meta: TemplateMeta): string {
+	return withHead(html, `${styleTag(pageRule(meta))}\n${styleTag(css)}`);
 }
 
 /** Field names a template uses, e.g. {{firstName}} or {{#if subject}}. */
