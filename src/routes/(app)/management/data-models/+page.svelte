@@ -10,10 +10,10 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import {
 		FolderBrowser,
-		type BrowserCrumb,
 		type BrowserFolder,
 		type BrowserItem
 	} from '#lib/components/folder-browser/index.js';
+	import { PageHeader, type Crumb } from '#lib/components/page-header/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
@@ -53,11 +53,16 @@
 	const needle = $derived(query.trim().toLowerCase());
 	const searching = $derived(needle.length > 0);
 
-	const crumbs: BrowserCrumb[] = $derived([
-		{ label: m.nav_section_management() },
-		{ label: m.nav_data_models(), href: folderHref(null) },
-		...path.map((f) => ({ label: f.name, href: folderHref(f.id) }))
-	]);
+	// Parent levels only; the current level is the page title.
+	const crumbs: Crumb[] = $derived(
+		currentFolder
+			? [
+					{ label: m.nav_section_management() },
+					{ label: m.nav_data_models(), href: folderHref(null) },
+					...path.slice(0, -1).map((f) => ({ label: f.name, href: folderHref(f.id) }))
+				]
+			: [{ label: m.nav_section_management() }]
+	);
 
 	// Searching looks through all folders; otherwise show the current folder's contents.
 	const folders: BrowserFolder[] = $derived(
@@ -123,8 +128,6 @@
 
 <svelte:head><title>{m.nav_data_models()} · Telstar1</title></svelte:head>
 
-<h1 class="sr-only">{currentFolder?.name ?? m.nav_data_models()}</h1>
-
 {#if errorText}
 	<div
 		role="alert"
@@ -134,17 +137,8 @@
 	</div>
 {/if}
 
-<FolderBrowser
-	{crumbs}
-	{folders}
-	{items}
-	folderHref={(id: string) => folderHref(id)}
-	itemIcon={Database}
-	bind:query
-	searchPlaceholder={m.dm_search_placeholder()}
-	emptyText={searching ? m.dm_search_empty() : m.dm_folder_empty()}
->
-	{#snippet crumbActions()}
+<PageHeader {crumbs} title={currentFolder?.name ?? m.nav_data_models()}>
+	{#snippet actions()}
 		{#if currentFolder}
 			<Tooltip.Root>
 				<Tooltip.Trigger onclick={() => (editFolderOpen = true)}>
@@ -184,6 +178,17 @@
 			</DropdownMenu.Root>
 		{/if}
 	{/snippet}
+</PageHeader>
+
+<FolderBrowser
+	{folders}
+	{items}
+	folderHref={(id: string) => folderHref(id)}
+	itemIcon={Database}
+	bind:query
+	searchPlaceholder={m.dm_search_placeholder()}
+	emptyText={searching ? m.dm_search_empty() : m.dm_folder_empty()}
+>
 	{#snippet actions()}
 		<Button size="sm" onclick={() => (newModelOpen = true)}>
 			<Plus />

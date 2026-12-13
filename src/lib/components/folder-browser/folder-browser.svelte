@@ -21,8 +21,6 @@
 		/** Optional badge after the name. */
 		badge?: string;
 	};
-
-	export type BrowserCrumb = { label: string; href?: string };
 </script>
 
 <script lang="ts">
@@ -32,17 +30,14 @@
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
-	import { m } from '#lib/paraglide/messages.js';
 
 	/**
-	 * A simple folder browser: breadcrumb, a toolbar (actions left, search right), then one
+	 * A simple folder browser: a toolbar (actions left, search right), then one
 	 * list with the folders first and the items after them. Shared by every section that keeps
 	 * things in folders (data models, templates, snippets, styles, media).
 	 * Filtering and sorting are up to the page: it passes the folders and items to show.
 	 */
 	type Props = {
-		/** Breadcrumb from the section down to the current folder. The last entry is the current page. */
-		crumbs: BrowserCrumb[];
 		folders: BrowserFolder[];
 		items: BrowserItem[];
 		folderHref: (id: string) => string;
@@ -52,11 +47,8 @@
 		emptyText: string;
 		/** Buttons on the left of the toolbar, e.g. "New data model", "New folder". */
 		actions?: Snippet;
-		/** Object actions at the right of the breadcrumb row, e.g. Edit folder and a menu. */
-		crumbActions?: Snippet;
 	};
 	let {
-		crumbs,
 		folders,
 		items,
 		folderHref,
@@ -64,8 +56,7 @@
 		query = $bindable(''),
 		searchPlaceholder,
 		emptyText,
-		actions,
-		crumbActions
+		actions
 	}: Props = $props();
 
 	const rowClass =
@@ -73,36 +64,6 @@
 </script>
 
 <div class="grid gap-4">
-	<div class="flex flex-wrap items-center gap-2">
-		<nav aria-label={m.folder_breadcrumb_label()}>
-			<ol class="flex flex-wrap items-center gap-1.5 text-sm">
-				{#each crumbs as crumb, i (i)}
-					{#if i > 0}
-						<li aria-hidden="true" class="text-muted-foreground">/</li>
-					{/if}
-					<li>
-						{#if crumb.href && i < crumbs.length - 1}
-							<a href={crumb.href} class="text-muted-foreground hover:text-foreground">
-								{crumb.label}
-							</a>
-						{:else}
-							<span
-								class={i === crumbs.length - 1 ? 'font-medium' : 'text-muted-foreground'}
-								aria-current={i === crumbs.length - 1 ? 'page' : undefined}
-							>
-								{crumb.label}
-							</span>
-						{/if}
-					</li>
-				{/each}
-			</ol>
-		</nav>
-		{#if crumbActions}
-			<!-- Object actions at the far right, as in the data model editor header. -->
-			<div class="ml-auto flex items-center gap-2">{@render crumbActions()}</div>
-		{/if}
-	</div>
-
 	<!-- Toolbar: same layout as the data model editor's. -->
 	<div class="flex flex-wrap items-center gap-2">
 		{@render actions?.()}
