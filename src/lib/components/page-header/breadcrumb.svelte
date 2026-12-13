@@ -1,9 +1,6 @@
-<script lang="ts" module>
-	export type Crumb = { label: string; href?: string };
-</script>
-
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
+	import type { Crumb } from './types.js';
 	import { cn } from '#lib/utils.js';
 
 	/**

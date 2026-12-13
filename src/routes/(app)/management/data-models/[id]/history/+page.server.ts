@@ -9,19 +9,28 @@ export const load: PageServerLoad = async ({ locals, cookies, params }) => {
 	const { tenant } = await requireTenantPrivilege(locals, cookies, 'data_models.manage');
 	const model = await loadModel(locals.supabase, tenant.id, params.id);
 
-	const { data: versions, error: err } = await locals.supabase
-		.from('data_model_versions')
-		.select('version_no, definition, note, created_by, created_at')
-		.eq('model_id', model.id)
-		.order('version_no', { ascending: false });
+	const [{ data: versions, error: err }, folders] = await Promise.all([
+		locals.supabase
+			.from('data_model_versions')
+			.select('version_no, definition, note, created_by, created_at')
+			.eq('model_id', model.id)
+			.order('version_no', { ascending: false }),
+		locals.supabase
+			.from('folders')
+			.select('id, parent_id, name')
+			.eq('tenant_id', tenant.id)
+			.eq('kind', 'data_model')
+	]);
 	if (err) error(500, err.message);
+	if (folders.error) error(500, folders.error.message);
 
 	const names = await userNames(
 		locals.supabase,
 		versions.map((v) => v.created_by)
 	);
 	return {
-		model: { id: model.id, name: model.name },
+		model: { id: model.id, name: model.name, folderId: model.folder_id },
+		folders: folders.data,
 		versions: versions.map((v) => ({
 			versionNo: v.version_no,
 			note: v.note,

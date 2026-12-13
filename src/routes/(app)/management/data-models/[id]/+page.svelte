@@ -22,7 +22,7 @@
 	import FieldPanel from '#lib/components/data-models/field-panel.svelte';
 	import FormPreview from '#lib/components/data-models/form-preview.svelte';
 	import TranslatableInput from '#lib/components/data-models/translatable-input.svelte';
-	import { PageHeader, type Crumb } from '#lib/components/page-header/index.js';
+	import { PageHeader } from '#lib/components/page-header/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -52,7 +52,8 @@
 		type ValidationIssue
 	} from '#lib/data-models/definition.js';
 	import { formErrorMessage, issueMessage } from '#lib/data-models/messages.js';
-	import { buildFolderTree, flattenFolderTree, folderPath } from '#lib/folders.js';
+	import { dataModelCrumbs } from '#lib/data-models/crumbs.js';
+	import { buildFolderTree, flattenFolderTree } from '#lib/folders.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { dataModelPaths } from '#lib/paths.js';
 	import { getLocale, locales } from '#lib/paraglide/runtime.js';
@@ -100,14 +101,7 @@
 		dataModelPaths.sampleCsv(data.model.id, delimiter);
 	const folders = $derived(flattenFolderTree(buildFolderTree(data.folders)));
 	// Breadcrumb: Management / Data models / parent folders. The model itself is the title.
-	const crumbs: Crumb[] = $derived([
-		{ label: m.nav_section_management() },
-		{ label: m.nav_data_models(), href: dataModelPaths.list(null) },
-		...folderPath(data.folders, data.model.folder_id).map((f) => ({
-			label: f.name,
-			href: dataModelPaths.list(f.id)
-		}))
-	]);
+	const crumbs = $derived(dataModelCrumbs(data.folders, data.model.folder_id));
 	const exportHref = $derived(dataModelPaths.exportJson(data.model.id));
 
 	// ------------------------------------------------------------------- import

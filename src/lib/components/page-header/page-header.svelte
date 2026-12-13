@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import Breadcrumb, { type Crumb } from './breadcrumb.svelte';
+	import Breadcrumb from './breadcrumb.svelte';
+	import type { Crumb } from './types.js';
 
 	/**
 	 * Page header used by management and editor pages: breadcrumb (parent levels only), then the
