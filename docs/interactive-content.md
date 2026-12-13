@@ -38,88 +38,99 @@ Patterns that all of them share, and that this design copies:
 
 ## 3. Concepts for Telstar1
 
-### 3.1 Content areas
+### 3.1 Content areas, marked with attributes in the template HTML
 
-A **content area** is a named place in a template where interactive content goes. It is defined
-on the template (not in the data model), and placed in the template HTML with a helper:
+A **content area** is a part of the template that the user can edit or choose. The template
+author marks it with `data-*` attributes directly on an element in the template HTML (decided:
+Erik, 2026-12-13). The HTML is the single source of truth: there is no separate list that can get
+out of step with the layout.
 
-```handlebars
+```html
 <p>Dear {{firstName}},</p>
-{{area "intro"}}
+
+<div data-area="intro" data-type="editable" data-label="Introduction"
+     data-label-nl="Inleiding" data-required data-formatting="basic" data-max-length="1500">
+  <p>Thank you for your application of {{applicationDate}}.</p>
+</div>
+
 <h2>Conditions</h2>
-{{area "clauses"}}
+<div data-area="clauses" data-type="choice" data-mode="multiple" data-max="3"
+     data-label="Optional clauses" data-label-nl="Aanvullende bepalingen">
+  <div data-option data-snippet="snp_late_payment" data-preselected></div>
+  <div data-option data-snippet="snp_cancellation" data-version="7"></div>
+  <div data-option data-label="No-claim discount">
+    <p>You keep your no-claim discount when …</p>
+  </div>
+</div>
+<!-- or: every snippet in a folder -->
+<div data-area="closing" data-type="choice" data-mode="single" data-folder="fld_closings"
+     data-label="Closing text"></div>
+
 <p>Kind regards,</p>
 {{> sender}}
 ```
 
-Why on the template and not in the data model:
+This is how the established designers work too (Exstream and Inspire mark edit areas on the
+layout itself), and it keeps the template readable: the default text sits where it will print.
 
-- The data model describes **data** (values with a type). Paragraph options are **content**:
-  they belong to a layout, reference snippets, and follow the same floating/pinned and
-  lock-at-approval rules as the template's other references.
-- One data model can be shared by several templates that each offer different clauses.
-- Formatting rules (which toolbar buttons are allowed) depend on the layout.
+- The **standard text** of an editable area is either the element's own content (as above) or a
+  snippet (`data-snippet`). Inline text is versioned with the template; a snippet is shared and
+  versioned on its own.
+- A **choice option** is a child element with `data-option`: a snippet reference, or inline text
+  with its own `data-label`.
+- The element itself (`div`, `section`, …) and its classes are kept in the output, so the template
+  CSS styles areas as usual. The `data-*` attributes are removed from the output.
+- **The template editor reads the attributes** and lists the areas on a **Content areas** tab
+  (list plus side panel, the data model field list pattern). Changing an area in the side panel
+  writes the attributes back into the HTML, so authors never have to type attributes by hand, but
+  can. A snippet or folder is picked from a list; the attribute stores its id.
+- Saving a template checks the areas: unique names (letters and digits), known types and
+  attributes, existing snippets and folders, and names that do not clash with data model fields.
+  Areas must not be inside `{{#each}}` blocks (they are one set of content per communication).
 
-The data model keeps its `richtext` input type for simple free text that is not based on a
-standard text (see open choice A).
+Why areas belong to the template and not to the data model: the data model describes **data**
+(typed values). Areas are **content** that belongs to a layout, references snippets, and follows
+the same floating/pinned and lock-at-approval rules as the template's other references. One data
+model can serve several templates that each offer different clauses. The data model keeps its
+`richtext` input type for free text that has no standard text.
 
 ### 3.2 Area types
 
-The registry is extensible, like `INPUT_TYPES` for data model fields. Launch types:
+`data-type` is an extensible registry, like `INPUT_TYPES` for data model fields. Launch types:
 
 | Type | What the user does | Value |
 |---|---|---|
-| `editable` | Edits a paragraph that starts from a default snippet (or empty). Can reset to the standard text. | Unchanged, or edited HTML |
-| `choice` | Picks paragraphs from a list of snippets. Single choice (radio), multiple choice (checkboxes), or one optional paragraph (an include switch). | The chosen snippets, in order |
+| `editable` | Edits a paragraph that starts from the standard text (or empty). Can reset to the standard text. | Unchanged, or edited HTML |
+| `choice` | Picks paragraphs from the options. `data-mode`: `single` (radio), `multiple` (checkboxes) or `optional` (one paragraph with an include switch). | The chosen options, in order |
 
 Rule-driven content needs no new type at first: template authors use Handlebars conditions
 (`{{#if}}`) around fixed text or areas. Rules on choice options come later (section 9).
 
-### 3.3 Area configuration
+### 3.3 Attributes
 
-Stored in the template version's `meta.areas` (versioned with the template). Sketch:
+| Attribute | On | Meaning |
+|---|---|---|
+| `data-area` | area | Name, letters and digits; the key of the user's value |
+| `data-type` | area | `editable` or `choice` |
+| `data-label`, `data-label-nl`, … | area, option | Label in the tenant default language, and per other locale |
+| `data-help`, `data-help-nl`, … | area | Help text in the form |
+| `data-required` | area | Editable: must not be empty. Choice: at least one option |
+| `data-snippet`, `data-version` | editable area, option | Standard text from a snippet; with `data-version` pinned, otherwise floating |
+| `data-formatting` | editable area, editable option | `plain`, `basic` or `extended` (3.4); default `basic` |
+| `data-max-length` | editable area | Maximum number of characters of text |
+| `data-fields` | editable area | `off` hides Insert field; default on |
+| `data-mode` | choice area | `single`, `multiple` or `optional` |
+| `data-min`, `data-max` | choice area | Limits for `multiple` |
+| `data-folder` | choice area | Offer every snippet in this folder (new snippets appear automatically) |
+| `data-reorder` | choice area | The user may change the order of chosen paragraphs |
+| `data-editable` | choice area | The user may edit a chosen paragraph (off by default; decided) |
+| `data-preselected` | option | Chosen when the communication starts |
 
-```jsonc
-{
-  "areas": [
-    {
-      "id": "are_8f2c1a9b0d3e",         // stable across versions, like data model field ids
-      "key": "intro",                    // used in {{area "intro"}}; letters + digits, unique
-      "type": "editable",
-      "label": { "en": "Introduction", "nl": "Inleiding" },
-      "help": { "en": "Explain why you are writing." },
-      "required": true,                  // must not be empty at submit
-      "default": { "itemId": "…", "pinnedVersionId": null },  // snippet; null = starts empty
-      "formatting": "basic",             // toolbar profile, see 3.4
-      "maxLength": 1500,                 // characters of text, optional
-      "allowFields": true                // user may insert data fields
-    },
-    {
-      "id": "are_41b7e6c2f9a0",
-      "key": "clauses",
-      "type": "choice",
-      "label": { "en": "Optional clauses", "nl": "Aanvullende bepalingen" },
-      "mode": "multiple",                // single | multiple | optional
-      "options": [                       // explicit snippets, in display order …
-        { "itemId": "…", "pinnedVersionId": null, "preselected": true },
-        { "itemId": "…", "pinnedVersionId": "…" }
-      ],
-      "folder": null,                    // … or every snippet in a folder: { "folderId": "…" }
-      "min": 0, "max": 3,                // multiple only
-      "reorder": false,                  // user may change the order of chosen paragraphs
-      "allowEdit": false,                // user may edit a chosen paragraph (see open choice C)
-      "separator": null                  // optional HTML between chosen paragraphs
-    }
-  ]
-}
-```
+Each area also gets a stable id, stored by the editor as `data-area-id`, so renaming an area in a
+new template version keeps the user's values (as field ids do in data models).
 
-Area keys must not clash with field names of the template's data model, so `{{area "intro"}}`
-and `{{intro}}` can never be confused. Saving a template fails when the HTML uses an area key
-that is not defined, and warns about defined areas that the HTML does not use.
-
-The option label the user sees is the snippet's name, with its description as a hint. Users never
-see versions, as decided for all references.
+The option label the user sees is its `data-label`, or the snippet's name with its description as
+a hint. Users never see versions, as decided for all references.
 
 ### 3.4 Formatting profiles
 
@@ -147,9 +158,9 @@ as Handlebars: braces typed by the user are escaped, so only chips become fields
 
 - Snippets already exist (versioned, foldered). Paragraph snippets are ordinary snippets; a
   folder per topic or brand ("Policy clauses / Motor") gives the template author an easy option
-  source with `folder`.
-- A choice area with a `folder` picks up new snippets added to that folder (floating
-  membership). With an explicit `options` list the set is fixed.
+  source with `data-folder`.
+- A choice area with `data-folder` picks up new snippets added to that folder (floating
+  membership). With explicit option elements the set is fixed.
 - References follow the existing rules: floating by default, pinned per option or default.
 - When content approval is enabled later, only approved snippet versions are offered (floating
   then means "latest approved").
@@ -166,7 +177,7 @@ The step from PR 18 gets a second part. Proposed layout (Erik will specify the d
   - `choice` single: radio cards, each showing the snippet name and the first lines of its text,
     with a **Preview** to read it in full.
   - `choice` multiple: the same as checkboxes, with "choose up to 3" when limited; when
-    `reorder` is on, chosen paragraphs can be dragged into order.
+    `data-reorder` is on, chosen paragraphs can be dragged into order.
   - `choice` optional: one switch, "Include *Late payment clause*", with the text below it.
 - **Right: live document preview** for a chosen recipient (the recipient picker from the preview
   feature). Locked text is shown normally; interactive areas get a subtle outline, and clicking
@@ -186,7 +197,7 @@ A new column `communications.content_values` (jsonb), next to `field_values`, ke
 
 ```jsonc
 {
-  "are_8f2c1a9b0d3e": {                       // editable
+  "are_8f2c1a9b0d3e": {                       // editable (key = data-area-id)
     "state": "edited",                        // "standard" | "edited"
     "html": "<p>Following our call of {{date}} …</p>",
     "basedOn": { "itemId": "…", "versionId": "…" }  // the standard text the edit started from
@@ -194,7 +205,7 @@ A new column `communications.content_values` (jsonb), next to `field_values`, ke
   "are_41b7e6c2f9a0": {                       // choice
     "selected": [
       { "itemId": "…" },                      // unchanged snippet: follows the reference rules
-      { "itemId": "…", "html": "<p>…</p>", "basedOn": { "versionId": "…" } }  // edited (allowEdit)
+      { "itemId": "…", "html": "<p>…</p>", "basedOn": { "versionId": "…" } }  // edited (data-editable)
     ]
   }
 }
@@ -219,7 +230,7 @@ A new column `communications.content_values` (jsonb), next to `field_values`, ke
 - **Approver view**: per area, a status (Standard, Edited, Chosen: *n* of *m*), and for edited text
   a word-level comparison with the standard text. A filter **Show only changes** lets the
   approver skip untouched areas. The same comparison component as version history can be reused.
-- **Approve only when changed** (proposed tenant setting, see open choice D): when approval is
+- **Approve only when changed** (tenant setting, decided): when approval is
   enabled, communications whose areas are all standard text can skip approval. This is a common
   CCM rule: approved content needs no second check, deviations do.
 - **Audit**: on submit, approve and reject, a snapshot of `field_values` and `content_values` is
@@ -231,13 +242,14 @@ A new column `communications.content_values` (jsonb), next to `field_values`, ke
 For each recipient, at output time:
 
 1. Resolve the template version and its references (locked versions when the content is locked).
-2. For each area, build its HTML: the edited copy, or the resolved snippet(s), joined in order
-   with the separator.
-3. Sanitise the HTML with the area's formatting profile (snippet HTML from authors is trusted and
-   only sanitised for edited copies).
-4. Compile the area HTML with Handlebars against the recipient context (`{...userInput,
-   ...recipient}`), with strict mode so unknown fields fail with a clear error.
-5. The `area` helper returns the result as a safe string into the template.
+2. Compile the template HTML with Handlebars against the recipient context (`{...userInput,
+   ...recipient}`). Area elements pass through untouched.
+3. Parse the result as HTML and, for each `data-area` element, build its content: the edited
+   copy, or the resolved standard text or chosen options in order. Unchosen options and all
+   `data-*` attributes are removed; the element and its classes stay.
+4. Sanitise edited copies with the area's formatting profile (author content is trusted).
+5. Compile each area's content with Handlebars against the same context, in strict mode so
+   unknown fields fail with a clear error, and put it into the element.
 
 Sample data rendering in the template editor uses the same code, with defaults and preselected
 options, so the author sees the standard document.
@@ -259,21 +271,26 @@ options, so the author sees the standard document.
 ## 10. Proposed build steps
 
 1. Template editor: **Content areas** tab (list plus side panel, the data model field list
-   pattern), the `{{area}}` helper and rendering with sample data.
+   pattern) that reads and writes the `data-*` attributes, save-time checks, and rendering with
+   sample data.
 2. Fill in fields step: editable and choice areas, Modified and Reset, data field chips in TipTap.
 3. Live document preview beside the form.
 4. Approver view with comparisons and **Show only changes**, once the approval flow exists.
 5. Rules on options.
 
-## 11. Open choices
+## 11. Decisions and open choices
 
-- **A. Where areas are defined.** Recommended: on the template (this document). Alternative: as
-  new input types in the data model, which is simpler but mixes content with data and makes
-  per-template libraries impossible. If areas go on the template, should the data model's
-  `richtext` input type stay for free text without a standard text?
-- **B. Formatting profiles.** Are `plain`, `basic` and `extended` the right set?
-- **C. Editing chosen paragraphs.** Recommended: off by default, a per-area switch (`allowEdit`).
-  Chosen clauses are usually legal text that must stay intact.
-- **D. Approval only when changed.** Add the tenant setting "Approve only when standard text is
-  changed"? Recommended: yes, default off.
-- **E. Form plus preview** (recommended for v1) versus editing inside the document.
+Decided (Erik, 2026-12-13):
+
+- **A.** Areas are marked with `data-*` attributes on elements in the template HTML (3.1).
+- **C.** Editing a chosen paragraph is off by default, switched on per area (`data-editable`).
+- **D.** Tenant setting "Approve only when standard text is changed", default off.
+- **E.** Form plus live preview for v1; editing inside the document maybe later.
+
+Open:
+
+- **B. Formatting profiles.** These set which buttons the user gets in the paragraph editor
+  toolbar (bold, italic, lists, headings, links, tables), never fonts, colours or sizes, which
+  always come from the template CSS. Three fixed profiles (`plain`, `basic`, `extended`) or a
+  tick list per area (`data-formatting="bold italic lists"`)?
+- Should the data model's `richtext` input type stay, for free text that has no standard text?
