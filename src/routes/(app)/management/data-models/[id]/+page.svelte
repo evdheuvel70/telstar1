@@ -8,6 +8,7 @@
 	import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
 	import FileDown from '@lucide/svelte/icons/file-down';
 	import FileUp from '@lucide/svelte/icons/file-up';
+	import FolderInput from '@lucide/svelte/icons/folder-input';
 	import FolderPlus from '@lucide/svelte/icons/group';
 	import History from '@lucide/svelte/icons/history';
 	import List from '@lucide/svelte/icons/list';
@@ -354,6 +355,7 @@
 	let saveOpen = $state(false);
 	let saveNote = $state('');
 	let detailsOpen = $state(false);
+	let moveOpen = $state(false);
 	let deleteOpen = $state(false);
 	let saving = $state(false);
 	let confirmDropped = $state(false);
@@ -379,6 +381,7 @@
 	);
 
 	const saveError = $derived(formErrorMessage(form, 'save'));
+	const moveError = $derived(formErrorMessage(form, 'move'));
 	const detailsError = $derived(
 		formErrorMessage(form, 'details') || formErrorMessage(form, 'delete')
 	);
@@ -444,6 +447,10 @@
 								{m.dm_view_history()}
 							</a>
 						{/snippet}
+					</DropdownMenu.Item>
+					<DropdownMenu.Item onSelect={() => (moveOpen = true)}>
+						<FolderInput />
+						{m.dm_move_menu()}
 					</DropdownMenu.Item>
 					<DropdownMenu.Separator />
 					<DropdownMenu.Item onSelect={() => importInput?.click()}>
@@ -927,6 +934,41 @@
 				>
 					{m.dm_save_version()}
 				</Button>
+			</Dialog.Footer>
+		</form>
+	</Dialog.Content>
+</Dialog.Root>
+
+<!-- Move to another folder -->
+<Dialog.Root bind:open={moveOpen}>
+	<Dialog.Content>
+		<form
+			method="POST"
+			action="?/move"
+			class="grid gap-4"
+			use:enhance={() =>
+				async ({ result, update }) => {
+					await update({ reset: false, navigate: false });
+					if (result.type === 'success') moveOpen = false;
+				}}
+		>
+			<Dialog.Header>
+				<Dialog.Title>{m.dm_move_title({ name: data.model.name })}</Dialog.Title>
+				<Dialog.Description>{m.dm_move_text()}</Dialog.Description>
+			</Dialog.Header>
+			<div class="grid gap-2">
+				<Label for="move-model-folder">{m.folder_label()}</Label>
+				<NativeSelect id="move-model-folder" name="folderId" value={data.model.folder_id ?? ''}>
+					<option value="">{m.dm_root_folder()}</option>
+					{#each folders as f (f.id)}
+						<option value={f.id}>{'  '.repeat(f.depth)}{f.name}</option>
+					{/each}
+				</NativeSelect>
+			</div>
+			{#if moveError}<p role="alert" class="text-sm text-destructive">{moveError}</p>{/if}
+			<Dialog.Footer>
+				<Button variant="outline" onclick={() => (moveOpen = false)}>{m.common_cancel()}</Button>
+				<Button type="submit">{m.folder_move()}</Button>
 			</Dialog.Footer>
 		</form>
 	</Dialog.Content>

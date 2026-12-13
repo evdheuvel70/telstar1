@@ -122,6 +122,25 @@ export const actions = {
 		return { action: 'details' as const };
 	},
 
+	/** Move to another folder (or the root). Not versioned. */
+	move: async ({ locals, cookies, params, request }) => {
+		const { tenant } = await requireTenantPrivilege(locals, cookies, 'data_models.manage');
+		const model = await loadModel(locals.supabase, tenant.id, params.id);
+		const form = await request.formData();
+		const { error: err } = await locals.supabase
+			.from('data_models')
+			.update({ folder_id: str(form, 'folderId') || null })
+			.eq('id', model.id);
+		if (err) {
+			return fail(400, {
+				action: 'move' as const,
+				error: err.code === '23505' ? 'model_name_taken' : 'unexpected',
+				detail: err.message
+			});
+		}
+		return { action: 'move' as const };
+	},
+
 	delete: async ({ locals, cookies, params }) => {
 		const { tenant } = await requireTenantPrivilege(locals, cookies, 'data_models.manage');
 		const model = await loadModel(locals.supabase, tenant.id, params.id);
