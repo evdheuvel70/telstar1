@@ -1,12 +1,13 @@
 <!--
 	The field list of the data model editor: fields and groups in display order, with drag and
-	drop, an inline Required checkbox and a menu per row. All changes go into `def`, so they are
+	drop and a menu per row. All changes go into `def`, so they are
 	unsaved changes until the user saves a new version.
 -->
 <script lang="ts">
 	import type { Component } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import Calendar from '@lucide/svelte/icons/calendar';
+	import Check from '@lucide/svelte/icons/check';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
@@ -28,7 +29,6 @@
 	import User from '@lucide/svelte/icons/user';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
 	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
@@ -155,10 +155,6 @@
 	});
 
 	// ------------------------------------------------------------------ changes
-
-	function setRequired(id: string, required: boolean) {
-		def = { ...def, fields: def.fields.map((f) => (f.id === id ? { ...f, required } : f)) };
-	}
 
 	function moveFieldBy(row: Extract<Row, { kind: 'field' }>, delta: -1 | 1) {
 		if (delta < 0 && row.prevId) {
@@ -532,13 +528,11 @@
 							{@render withTooltip(fieldSourceLabel[field.source](), sourceContent)}
 						</div>
 					</Table.Cell>
-					<Table.Cell class="text-center" onclick={stop}>
-						<Checkbox
-							class="mx-auto"
-							checked={field.required}
-							aria-label={m.dm_required_for({ name })}
-							onCheckedChange={(v) => setRequired(field.id, v === true)}
-						/>
+					<Table.Cell class="text-center">
+						{#if field.required}
+							<Check class="mx-auto size-4" aria-hidden="true" />
+							<span class="sr-only">{m.dm_col_required()}</span>
+						{/if}
 					</Table.Cell>
 					<Table.Cell class="pr-3" onclick={stop}>
 						<div class="flex justify-end">

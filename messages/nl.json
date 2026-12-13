@@ -241,7 +241,6 @@
 	"dm_group_actions": "Groepsacties",
 	"dm_field_actions": "Acties voor {name}",
 	"dm_edit_field": "Veld bewerken",
-	"dm_required_for": "Verplicht: {name}",
 	"dm_type_list_count": "{type} ({count} opties)",
 	"dm_move_group_up": "Groep omhoog",
 	"dm_move_group_down": "Groep omlaag",

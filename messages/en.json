@@ -241,7 +241,6 @@
 	"dm_group_actions": "Group actions",
 	"dm_field_actions": "Actions for {name}",
 	"dm_edit_field": "Edit field",
-	"dm_required_for": "Required: {name}",
 	"dm_type_list_count": "{type} ({count} options)",
 	"dm_move_group_up": "Move group up",
 	"dm_move_group_down": "Move group down",
