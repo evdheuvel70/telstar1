@@ -139,6 +139,7 @@
 	"dm_error_in_use": "Dit wordt gebruikt door een of meer sjablonen.",
 	"dm_edit_details": "Details bewerken",
 	"dm_view_history": "Geschiedenis bekijken...",
+	"dm_view_history_of": "Versie {version}: geschiedenis bekijken",
 	"dm_move_menu": "Datamodel verplaatsen...",
 	"dm_delete_menu": "Datamodel verwijderen...",
 	"dm_move_title": "\"{name}\" verplaatsen",

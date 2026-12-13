@@ -397,7 +397,22 @@
 <div class="flex flex-col gap-4">
 	<PageHeader {crumbs} title={data.model.name} description={data.model.description}>
 		{#snippet badges()}
-			<Badge variant="secondary">v{data.version.versionNo}</Badge>
+			<!-- The version badge links to the version history. -->
+			<Tooltip.Root>
+				<Tooltip.Trigger>
+					{#snippet child({ props })}
+						<a
+							{...props}
+							href={historyHref}
+							aria-label={m.dm_view_history_of({ version: data.version.versionNo })}
+							class="inline-flex w-fit shrink-0 items-center rounded-md border border-transparent bg-secondary px-2 py-0.5 text-xs font-medium whitespace-nowrap text-secondary-foreground transition-colors hover:bg-secondary/70 hover:text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+						>
+							v{data.version.versionNo}
+						</a>
+					{/snippet}
+				</Tooltip.Trigger>
+				<Tooltip.Content>{m.dm_history()}</Tooltip.Content>
+			</Tooltip.Root>
 			{#if dirty}
 				<Badge variant="outline" class="border-amber-500 text-amber-700 dark:text-amber-400">
 					{m.dm_unsaved()}

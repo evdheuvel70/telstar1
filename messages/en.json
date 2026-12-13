@@ -139,6 +139,7 @@
 	"dm_error_in_use": "This is used by one or more templates.",
 	"dm_edit_details": "Edit details",
 	"dm_view_history": "View history...",
+	"dm_view_history_of": "Version {version}: view history",
 	"dm_move_menu": "Move data model...",
 	"dm_delete_menu": "Delete data model...",
 	"dm_move_title": "Move \"{name}\"",
