@@ -109,6 +109,10 @@
 	);
 
 	const errorText = $derived(formErrorMessage(form));
+
+	// The forms post to "?/action", which drops "?folder=…" from the URL. SvelteKit 3's enhance
+	// navigates to the action URL after a submit by default, which would jump to the root, so
+	// every form here passes navigate: false to stay in the current folder.
 </script>
 
 <svelte:head><title>{m.nav_data_models()} · Telstar1</title></svelte:head>
@@ -169,7 +173,14 @@
 <!-- New data model -->
 <Dialog.Root bind:open={newModelOpen}>
 	<Dialog.Content>
-		<form method="POST" action="?/createModel" use:enhance class="grid gap-4">
+		<form
+			method="POST"
+			action="?/createModel"
+			use:enhance={() =>
+				async ({ update }) =>
+					await update({ navigate: false })}
+			class="grid gap-4"
+		>
 			<Dialog.Header>
 				<Dialog.Title>{m.dm_new()}</Dialog.Title>
 				<Dialog.Description>{m.dm_new_text()}</Dialog.Description>
@@ -209,7 +220,7 @@
 			action="?/createFolder"
 			use:enhance={() =>
 				async ({ update }) => {
-					await update();
+					await update({ navigate: false });
 					newFolderOpen = false;
 				}}
 			class="grid gap-4"
@@ -247,7 +258,7 @@
 				action="?/renameFolder"
 				use:enhance={() =>
 					async ({ update }) => {
-						await update({ reset: false });
+						await update({ reset: false, navigate: false });
 						editFolderOpen = false;
 					}}
 				class="grid gap-2"
@@ -270,7 +281,7 @@
 				action="?/moveFolder"
 				use:enhance={() =>
 					async ({ update }) => {
-						await update({ reset: false });
+						await update({ reset: false, navigate: false });
 						editFolderOpen = false;
 					}}
 				class="grid gap-2"
@@ -296,7 +307,7 @@
 						if (result.type === 'success') {
 							const parent = currentFolder?.parent_id ?? null;
 							await goto(folderHref(parent), { invalidateAll: true });
-						} else await update();
+						} else await update({ navigate: false });
 					}}
 				class="mt-2 flex items-center justify-between gap-4 border-t pt-4"
 			>
