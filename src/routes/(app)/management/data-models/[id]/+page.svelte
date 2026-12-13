@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { beforeNavigate, invalidateAll } from '$app/navigation';
-	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
 	import Database from '@lucide/svelte/icons/database';
 	import Download from '@lucide/svelte/icons/download';
@@ -9,6 +8,7 @@
 	import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
 	import FileDown from '@lucide/svelte/icons/file-down';
 	import FileUp from '@lucide/svelte/icons/file-up';
+	import FolderInput from '@lucide/svelte/icons/folder-input';
 	import FolderPlus from '@lucide/svelte/icons/group';
 	import History from '@lucide/svelte/icons/history';
 	import List from '@lucide/svelte/icons/list';
@@ -22,6 +22,7 @@
 	import FieldPanel from '#lib/components/data-models/field-panel.svelte';
 	import FormPreview from '#lib/components/data-models/form-preview.svelte';
 	import TranslatableInput from '#lib/components/data-models/translatable-input.svelte';
+	import { PageHeader, type Crumb } from '#lib/components/page-header/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -51,7 +52,7 @@
 		type ValidationIssue
 	} from '#lib/data-models/definition.js';
 	import { formErrorMessage, issueMessage } from '#lib/data-models/messages.js';
-	import { buildFolderTree, flattenFolderTree } from '#lib/folders.js';
+	import { buildFolderTree, flattenFolderTree, folderPath } from '#lib/folders.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { dataModelPaths } from '#lib/paths.js';
 	import { getLocale, locales } from '#lib/paraglide/runtime.js';
@@ -98,7 +99,15 @@
 	const csvHref = (delimiter: 'comma' | 'semicolon') =>
 		dataModelPaths.sampleCsv(data.model.id, delimiter);
 	const folders = $derived(flattenFolderTree(buildFolderTree(data.folders)));
-	const backHref = $derived(dataModelPaths.list(data.model.folder_id));
+	// Breadcrumb: Management / Data models / parent folders. The model itself is the title.
+	const crumbs: Crumb[] = $derived([
+		{ label: m.nav_section_management() },
+		{ label: m.nav_data_models(), href: dataModelPaths.list(null) },
+		...folderPath(data.folders, data.model.folder_id).map((f) => ({
+			label: f.name,
+			href: dataModelPaths.list(f.id)
+		}))
+	]);
 	const exportHref = $derived(dataModelPaths.exportJson(data.model.id));
 
 	// ------------------------------------------------------------------- import
@@ -346,6 +355,7 @@
 	let saveOpen = $state(false);
 	let saveNote = $state('');
 	let detailsOpen = $state(false);
+	let moveOpen = $state(false);
 	let deleteOpen = $state(false);
 	let saving = $state(false);
 	let confirmDropped = $state(false);
@@ -371,6 +381,7 @@
 	);
 
 	const saveError = $derived(formErrorMessage(form, 'save'));
+	const moveError = $derived(formErrorMessage(form, 'move'));
 	const detailsError = $derived(
 		formErrorMessage(form, 'details') || formErrorMessage(form, 'delete')
 	);
@@ -390,25 +401,16 @@
 <!-- The edited definition lives in this page, so switching tabs or opening the form preview
      keeps unsaved changes and open panels. -->
 <div class="flex flex-col gap-4">
-	<div class="flex flex-wrap items-start gap-3">
-		<Button variant="ghost" size="icon" href={backHref} aria-label={m.common_back()}>
-			<ArrowLeft />
-		</Button>
-		<div class="min-w-0 flex-1">
-			<div class="flex flex-wrap items-center gap-2">
-				<h1 class="text-2xl font-semibold tracking-tight">{data.model.name}</h1>
-				<Badge variant="secondary">v{data.version.versionNo}</Badge>
-				{#if dirty}
-					<Badge variant="outline" class="border-amber-500 text-amber-700 dark:text-amber-400">
-						{m.dm_unsaved()}
-					</Badge>
-				{/if}
-			</div>
-			{#if data.model.description}
-				<p class="text-sm text-muted-foreground">{data.model.description}</p>
+	<PageHeader {crumbs} title={data.model.name} description={data.model.description}>
+		{#snippet badges()}
+			<Badge variant="secondary">v{data.version.versionNo}</Badge>
+			{#if dirty}
+				<Badge variant="outline" class="border-amber-500 text-amber-700 dark:text-amber-400">
+					{m.dm_unsaved()}
+				</Badge>
 			{/if}
-		</div>
-		<div class="flex flex-wrap items-center gap-2">
+		{/snippet}
+		{#snippet actions()}
 			<Button onclick={() => ((confirmDropped = false), (saveOpen = true))} disabled={!dirty}>
 				<Save />
 				{m.dm_save_version()}
@@ -446,6 +448,10 @@
 							</a>
 						{/snippet}
 					</DropdownMenu.Item>
+					<DropdownMenu.Item onSelect={() => (moveOpen = true)}>
+						<FolderInput />
+						{m.dm_move_menu()}
+					</DropdownMenu.Item>
 					<DropdownMenu.Separator />
 					<DropdownMenu.Item onSelect={() => importInput?.click()}>
 						<FileUp />
@@ -462,8 +468,8 @@
 					</DropdownMenu.Item>
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>
-		</div>
-	</div>
+		{/snippet}
+	</PageHeader>
 
 	{#if savedVersionNo !== null && !dirty}
 		<div
@@ -928,6 +934,41 @@
 				>
 					{m.dm_save_version()}
 				</Button>
+			</Dialog.Footer>
+		</form>
+	</Dialog.Content>
+</Dialog.Root>
+
+<!-- Move to another folder -->
+<Dialog.Root bind:open={moveOpen}>
+	<Dialog.Content>
+		<form
+			method="POST"
+			action="?/move"
+			class="grid gap-4"
+			use:enhance={() =>
+				async ({ result, update }) => {
+					await update({ reset: false, navigate: false });
+					if (result.type === 'success') moveOpen = false;
+				}}
+		>
+			<Dialog.Header>
+				<Dialog.Title>{m.dm_move_title({ name: data.model.name })}</Dialog.Title>
+				<Dialog.Description>{m.dm_move_text()}</Dialog.Description>
+			</Dialog.Header>
+			<div class="grid gap-2">
+				<Label for="move-model-folder">{m.folder_label()}</Label>
+				<NativeSelect id="move-model-folder" name="folderId" value={data.model.folder_id ?? ''}>
+					<option value="">{m.dm_root_folder()}</option>
+					{#each folders as f (f.id)}
+						<option value={f.id}>{'  '.repeat(f.depth)}{f.name}</option>
+					{/each}
+				</NativeSelect>
+			</div>
+			{#if moveError}<p role="alert" class="text-sm text-destructive">{moveError}</p>{/if}
+			<Dialog.Footer>
+				<Button variant="outline" onclick={() => (moveOpen = false)}>{m.common_cancel()}</Button>
+				<Button type="submit">{m.folder_move()}</Button>
 			</Dialog.Footer>
 		</form>
 	</Dialog.Content>

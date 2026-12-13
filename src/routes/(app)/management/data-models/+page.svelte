@@ -3,20 +3,25 @@
 	import { goto } from '$app/navigation';
 	import Database from '@lucide/svelte/icons/database';
 	import FolderPlus from '@lucide/svelte/icons/folder-plus';
+	import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
+	import FolderInput from '@lucide/svelte/icons/folder-input';
 	import Pencil from '@lucide/svelte/icons/pencil';
+	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import Plus from '@lucide/svelte/icons/plus';
 	import {
 		FolderBrowser,
-		type BrowserCrumb,
 		type BrowserFolder,
 		type BrowserItem
 	} from '#lib/components/folder-browser/index.js';
+	import { PageHeader, type Crumb } from '#lib/components/page-header/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { NativeSelect } from '#lib/components/ui/native-select/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
+	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
 	import { formatDateTime, formErrorMessage } from '#lib/data-models/messages.js';
 	import { buildFolderTree, descendantIds, flattenFolderTree, folderPath } from '#lib/folders.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -48,11 +53,16 @@
 	const needle = $derived(query.trim().toLowerCase());
 	const searching = $derived(needle.length > 0);
 
-	const crumbs: BrowserCrumb[] = $derived([
-		{ label: m.nav_section_management() },
-		{ label: m.nav_data_models(), href: folderHref(null) },
-		...path.map((f) => ({ label: f.name, href: folderHref(f.id) }))
-	]);
+	// Parent levels only; the current level is the page title.
+	const crumbs: Crumb[] = $derived(
+		currentFolder
+			? [
+					{ label: m.nav_section_management() },
+					{ label: m.nav_data_models(), href: folderHref(null) },
+					...path.slice(0, -1).map((f) => ({ label: f.name, href: folderHref(f.id) }))
+				]
+			: [{ label: m.nav_section_management() }]
+	);
 
 	// Searching looks through all folders; otherwise show the current folder's contents.
 	const folders: BrowserFolder[] = $derived(
@@ -64,9 +74,8 @@
 			.map((f) => ({
 				id: f.id,
 				name: f.name,
-				subtitle: searching
-					? folderName(f.parent_id)
-					: m.folder_item_count({ count: counts[f.id] ?? 0 })
+				subtitle: searching ? folderName(f.parent_id) : undefined,
+				meta: m.folder_item_count({ count: counts[f.id] ?? 0 })
 			}))
 	);
 
@@ -77,12 +86,16 @@
 					? `${md.name} ${md.description}`.toLowerCase().includes(needle)
 					: md.folderId === data.currentFolderId
 			)
+			.sort((a, b) => a.name.localeCompare(b.name))
 			.map((md) => ({
 				id: md.id,
 				name: md.name,
 				href: dataModelPaths.editor(md.id),
 				badge: md.versionNo ? `v${md.versionNo}` : undefined,
-				subtitle: searching ? folderName(md.folderId) : md.description || undefined,
+				subtitle:
+					(searching
+						? [folderName(md.folderId), md.description].filter(Boolean).join(' · ')
+						: md.description) || undefined,
 				meta: [
 					m.dm_field_count({ count: md.fieldCount }),
 					md.templateCount ? m.dm_used_by_templates({ count: md.templateCount }) : null,
@@ -96,6 +109,8 @@
 	let newModelOpen = $state(false);
 	let newFolderOpen = $state(false);
 	let editFolderOpen = $state(false);
+	let moveFolderOpen = $state(false);
+	let deleteFolderOpen = $state(false);
 
 	// Folders the current folder may move into: not itself or anything below it.
 	const moveTargets = $derived(
@@ -105,11 +120,13 @@
 	);
 
 	const errorText = $derived(formErrorMessage(form));
+
+	// The forms post to "?/action", which drops "?folder=…" from the URL. SvelteKit 3's enhance
+	// navigates to the action URL after a submit by default, which would jump to the root, so
+	// every form here passes navigate: false to stay in the current folder.
 </script>
 
 <svelte:head><title>{m.nav_data_models()} · Telstar1</title></svelte:head>
-
-<h1 class="sr-only">{currentFolder?.name ?? m.nav_data_models()}</h1>
 
 {#if errorText}
 	<div
@@ -120,43 +137,81 @@
 	</div>
 {/if}
 
-<div class="max-w-5xl">
-	<FolderBrowser
-		{crumbs}
-		{folders}
-		{items}
-		folderHref={(id: string) => folderHref(id)}
-		itemIcon={Database}
-		itemsLabel={m.nav_data_models()}
-		bind:query
-		searchPlaceholder={m.dm_search_placeholder()}
-		emptyText={searching ? m.dm_search_empty() : m.dm_folder_empty()}
-	>
-		{#snippet crumbActions()}
-			{#if currentFolder}
-				<Button variant="ghost" size="sm" onclick={() => (editFolderOpen = true)}>
-					<Pencil />
-					{m.folder_edit()}
-				</Button>
-			{/if}
-		{/snippet}
-		{#snippet actions()}
-			<Button variant="outline" onclick={() => (newFolderOpen = true)}>
-				<FolderPlus />
-				{m.folder_new()}
-			</Button>
-			<Button onclick={() => (newModelOpen = true)}>
-				<Plus />
-				{m.dm_new()}
-			</Button>
-		{/snippet}
-	</FolderBrowser>
-</div>
+<PageHeader {crumbs} title={currentFolder?.name ?? m.nav_data_models()}>
+	{#snippet actions()}
+		{#if currentFolder}
+			<Tooltip.Root>
+				<Tooltip.Trigger onclick={() => (editFolderOpen = true)}>
+					{#snippet child({ props })}
+						<Button variant="outline" size="icon" aria-label={m.folder_edit()} {...props}>
+							<Pencil />
+						</Button>
+					{/snippet}
+				</Tooltip.Trigger>
+				<Tooltip.Content>{m.folder_edit()}</Tooltip.Content>
+			</Tooltip.Root>
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger>
+					{#snippet child({ props })}
+						<Button
+							variant="outline"
+							size="icon"
+							aria-label={m.common_more_actions()}
+							title={m.common_more_actions()}
+							{...props}
+						>
+							<EllipsisVertical />
+						</Button>
+					{/snippet}
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Content align="end" class="min-w-48">
+					<DropdownMenu.Item onSelect={() => (moveFolderOpen = true)}>
+						<FolderInput />
+						{m.folder_move_menu()}
+					</DropdownMenu.Item>
+					<DropdownMenu.Separator />
+					<DropdownMenu.Item variant="destructive" onSelect={() => (deleteFolderOpen = true)}>
+						<Trash2 />
+						{m.folder_delete_menu()}
+					</DropdownMenu.Item>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
+		{/if}
+	{/snippet}
+</PageHeader>
+
+<FolderBrowser
+	{folders}
+	{items}
+	folderHref={(id: string) => folderHref(id)}
+	itemIcon={Database}
+	bind:query
+	searchPlaceholder={m.dm_search_placeholder()}
+	emptyText={searching ? m.dm_search_empty() : m.dm_folder_empty()}
+>
+	{#snippet actions()}
+		<Button size="sm" onclick={() => (newModelOpen = true)}>
+			<Plus />
+			{m.dm_new()}
+		</Button>
+		<Button size="sm" variant="outline" onclick={() => (newFolderOpen = true)}>
+			<FolderPlus />
+			{m.folder_new()}
+		</Button>
+	{/snippet}
+</FolderBrowser>
 
 <!-- New data model -->
 <Dialog.Root bind:open={newModelOpen}>
 	<Dialog.Content>
-		<form method="POST" action="?/createModel" use:enhance class="grid gap-4">
+		<form
+			method="POST"
+			action="?/createModel"
+			use:enhance={() =>
+				async ({ update }) =>
+					await update({ navigate: false })}
+			class="grid gap-4"
+		>
 			<Dialog.Header>
 				<Dialog.Title>{m.dm_new()}</Dialog.Title>
 				<Dialog.Description>{m.dm_new_text()}</Dialog.Description>
@@ -196,7 +251,7 @@
 			action="?/createFolder"
 			use:enhance={() =>
 				async ({ update }) => {
-					await update();
+					await update({ navigate: false });
 					newFolderOpen = false;
 				}}
 			class="grid gap-4"
@@ -222,7 +277,7 @@
 	</Dialog.Content>
 </Dialog.Root>
 
-<!-- Edit folder: rename, move, delete -->
+<!-- Folder actions: Edit (pencil), Move and Delete (menu). Not shown at the root. -->
 {#if currentFolder}
 	<Dialog.Root bind:open={editFolderOpen}>
 		<Dialog.Content>
@@ -234,7 +289,7 @@
 				action="?/renameFolder"
 				use:enhance={() =>
 					async ({ update }) => {
-						await update({ reset: false });
+						await update({ reset: false, navigate: false });
 						editFolderOpen = false;
 					}}
 				class="grid gap-2"
@@ -252,13 +307,21 @@
 					<Button type="submit" variant="secondary">{m.common_save()}</Button>
 				</div>
 			</form>
+		</Dialog.Content>
+	</Dialog.Root>
+
+	<Dialog.Root bind:open={moveFolderOpen}>
+		<Dialog.Content>
+			<Dialog.Header>
+				<Dialog.Title>{m.folder_move_title({ name: currentFolder.name })}</Dialog.Title>
+			</Dialog.Header>
 			<form
 				method="POST"
 				action="?/moveFolder"
 				use:enhance={() =>
 					async ({ update }) => {
-						await update({ reset: false });
-						editFolderOpen = false;
+						await update({ reset: false, navigate: false });
+						moveFolderOpen = false;
 					}}
 				class="grid gap-2"
 			>
@@ -274,22 +337,35 @@
 					<Button type="submit" variant="secondary">{m.folder_move()}</Button>
 				</div>
 			</form>
+		</Dialog.Content>
+	</Dialog.Root>
+
+	<Dialog.Root bind:open={deleteFolderOpen}>
+		<Dialog.Content>
+			<Dialog.Header>
+				<Dialog.Title>{m.folder_delete_title({ name: currentFolder.name })}</Dialog.Title>
+				<Dialog.Description>{m.folder_delete_text()}</Dialog.Description>
+			</Dialog.Header>
 			<form
 				method="POST"
 				action="?/deleteFolder"
 				use:enhance={() =>
 					async ({ result, update }) => {
-						editFolderOpen = false;
+						deleteFolderOpen = false;
 						if (result.type === 'success') {
 							const parent = currentFolder?.parent_id ?? null;
 							await goto(folderHref(parent), { invalidateAll: true });
-						} else await update();
+						} else await update({ navigate: false });
 					}}
-				class="mt-2 flex items-center justify-between gap-4 border-t pt-4"
+				class="grid gap-4"
 			>
 				<input type="hidden" name="id" value={currentFolder.id} />
-				<p class="text-sm text-muted-foreground">{m.folder_delete_text()}</p>
-				<Button type="submit" variant="destructive">{m.common_delete()}</Button>
+				<Dialog.Footer>
+					<Button variant="outline" onclick={() => (deleteFolderOpen = false)}>
+						{m.common_cancel()}
+					</Button>
+					<Button type="submit" variant="destructive">{m.common_delete()}</Button>
+				</Dialog.Footer>
 			</form>
 		</Dialog.Content>
 	</Dialog.Root>
