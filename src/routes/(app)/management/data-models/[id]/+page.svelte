@@ -180,11 +180,13 @@
 
 	// The side panels edit a copy (draft). Save puts it into the editor, Cancel throws it away.
 	// Nothing is stored until "Save version".
+	// Sheet convention: Cancel discards without asking. Only closing another way (X, Escape,
+	// clicking outside) with unsaved changes asks "Discard your changes?".
 	let fieldDraft: FieldDefinition | null = $state(null);
 	let fieldDraftIsNew = $state(false);
 	let groupDraft: GroupDefinition | null = $state(null);
 	let groupDraftIsNew = $state(false);
-	/** Set when the user tries to close a panel that has unsaved changes. */
+	/** Set when the user closes a panel with unsaved changes by X, Escape or clicking outside. */
 	let discardPrompt: 'field' | 'group' | null = $state(null);
 
 	const draftJson = (x: unknown) => JSON.stringify(x);
@@ -674,7 +676,9 @@
 					/>
 				</div>
 				<Sheet.Footer class="flex-row justify-end border-t bg-background">
-					<Button variant="outline" onclick={() => closeFieldPanel()}>{m.common_cancel()}</Button>
+					<Button variant="outline" onclick={() => closeFieldPanel(true)}>
+						{m.common_cancel()}
+					</Button>
 					<Button type="submit" disabled={!fieldDraftChanged || fieldDraftIssues.length > 0}>
 						{fieldDraftIsNew ? m.dm_field_add_button() : m.common_save()}
 					</Button>
@@ -740,7 +744,9 @@
 					{/if}
 				</div>
 				<Sheet.Footer class="flex-row justify-end border-t bg-background">
-					<Button variant="outline" onclick={() => closeGroupPanel()}>{m.common_cancel()}</Button>
+					<Button variant="outline" onclick={() => closeGroupPanel(true)}>
+						{m.common_cancel()}
+					</Button>
 					<Button type="submit" disabled={!groupDraftChanged || groupDraftIssues.length > 0}>
 						{groupDraftIsNew ? m.dm_group_add_button() : m.common_save()}
 					</Button>
