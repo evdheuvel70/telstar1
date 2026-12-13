@@ -4,9 +4,11 @@ import type { Database } from '#lib/database.types.js';
 import {
 	emptyDefinition,
 	parseDefinition,
+	type DataModelDefinition,
 	type FieldDefinition
 } from '#lib/data-models/definition.js';
-import { cleanMapping } from '#lib/communications/mapping.js';
+import { cleanMapping, unmappedRequired } from '#lib/communications/mapping.js';
+import { validateValues, valueText } from '#lib/communications/field-values.js';
 
 type Client = SupabaseClient<Database>;
 
@@ -47,7 +49,12 @@ export async function templateWithModel(supabase: Client, tenantId: string, temp
 
 	const meta = (template.latest?.meta ?? {}) as Record<string, unknown>;
 	const modelId = isId(meta.dataModelId) ? meta.dataModelId : null;
-	let model: { id: string; name: string; fields: FieldDefinition[] } | null = null;
+	let model: {
+		id: string;
+		name: string;
+		fields: FieldDefinition[];
+		definition: DataModelDefinition;
+	} | null = null;
 	if (modelId) {
 		const { data, error: modelErr } = await supabase
 			.from('data_models')
@@ -57,7 +64,7 @@ export async function templateWithModel(supabase: Client, tenantId: string, temp
 		if (modelErr) error(500, modelErr.message);
 		if (data) {
 			const definition = parseDefinition(data.latest?.definition) ?? emptyDefinition();
-			model = { id: data.id, name: data.name, fields: definition.fields };
+			model = { id: data.id, name: data.name, fields: definition.fields, definition };
 		}
 	}
 	return { id: template.id, name: template.name, model };
@@ -72,7 +79,9 @@ export async function loadDraft(supabase: Client, tenantId: string, id: string) 
 	if (!isId(id)) error(404);
 	const { data: comm, error: err } = await supabase
 		.from('communications')
-		.select('id, title, status, template_item_id, recipient_source, created_at, updated_at')
+		.select(
+			'id, title, status, template_item_id, recipient_source, field_values, created_at, updated_at'
+		)
 		.eq('id', id)
 		.eq('tenant_id', tenantId)
 		.maybeSingle();
@@ -97,7 +106,27 @@ export async function loadDraft(supabase: Client, tenantId: string, id: string) 
 			? (source.emptyCounts as Record<string, number>)
 			: {};
 
+	const mapping = collection ? cleanMapping(collection.mapping, fields, collection.columns) : {};
+	const definition = template.model?.definition ?? emptyDefinition();
+	const fieldValues = (
+		comm.field_values && typeof comm.field_values === 'object' && !Array.isArray(comm.field_values)
+			? comm.field_values
+			: {}
+	) as Record<string, unknown>;
+	const savedText = Object.fromEntries(
+		Object.entries(fieldValues).map(([k, v]) => [k, valueText(v)])
+	);
+
 	return {
+		/** Which steps are complete. */
+		progress: {
+			needsData: fields.length > 0,
+			hasFile: !!collection,
+			mappingDone:
+				!!collection?.mapping_confirmed_at && unmappedRequired(fields, mapping).length === 0,
+			fieldsDone:
+				Object.keys(validateValues(definition.fields, savedText, true).errors).length === 0
+		},
 		communication: {
 			id: comm.id,
 			title: comm.title,
@@ -110,13 +139,16 @@ export async function loadDraft(supabase: Client, tenantId: string, id: string) 
 		model: template.model ? { id: template.model.id, name: template.model.name } : null,
 		/** Fields the data file must supply. Empty when the template needs no recipient data. */
 		fields,
+		/** The model's groups and fields; the user input fields make the Fill in fields form. */
+		definition,
+		fieldValues,
 		dataFile: collection
 			? {
 					id: collection.id,
 					fileName: typeof source.fileName === 'string' ? source.fileName : collection.name,
 					columns: collection.columns,
 					rowCount: collection.row_count,
-					mapping: cleanMapping(collection.mapping, fields, collection.columns),
+					mapping,
 					mappingConfirmed: collection.mapping_confirmed_at !== null,
 					emptyCounts,
 					uploadedAt: collection.created_at

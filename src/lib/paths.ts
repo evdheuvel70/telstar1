@@ -29,5 +29,6 @@ export const communicationPaths = {
 	drafts: () => appPath('/communications/drafts'),
 	draft: (id: string) => appPath(`/communications/drafts/${id}`),
 	data: (id: string) => appPath(`/communications/drafts/${id}/data`),
-	mapping: (id: string) => appPath(`/communications/drafts/${id}/mapping`)
+	mapping: (id: string) => appPath(`/communications/drafts/${id}/mapping`),
+	fields: (id: string) => appPath(`/communications/drafts/${id}/fields`)
 };

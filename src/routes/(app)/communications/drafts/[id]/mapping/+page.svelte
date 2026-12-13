@@ -64,8 +64,9 @@
 		current="mapping"
 		draftId={comm.id}
 		needsData
-		hasFile
-		mappingDone={data.dataFile.mappingConfirmed}
+		hasFile={data.progress.hasFile}
+		mappingDone={data.progress.mappingDone}
+		fieldsDone={data.progress.fieldsDone}
 	/>
 
 	<form
@@ -75,7 +76,7 @@
 		use:enhance={() => {
 			saving = true;
 			return async ({ update }) => {
-				await update({ reset: false });
+				await update({ reset: false, navigate: false });
 				saving = false;
 			};
 		}}

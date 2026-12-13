@@ -63,8 +63,9 @@
 		current="data"
 		draftId={comm.id}
 		needsData
-		hasFile={!!data.dataFile}
-		mappingDone={!!data.dataFile?.mappingConfirmed}
+		hasFile={data.progress.hasFile}
+		mappingDone={data.progress.mappingDone}
+		fieldsDone={data.progress.fieldsDone}
 	/>
 
 	<div class="grid max-w-3xl gap-4">
@@ -99,7 +100,7 @@
 					use:enhance={() => {
 						uploading = true;
 						return async ({ update }) => {
-							await update();
+							await update({ navigate: false });
 							uploading = false;
 						};
 					}}

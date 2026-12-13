@@ -45,6 +45,6 @@ export const actions = {
 			.eq('id', draft.dataFile.id);
 		if (err) error(500, err.message);
 
-		redirect(303, communicationPaths.draft(draft.communication.id));
+		redirect(303, communicationPaths.fields(draft.communication.id));
 	}
 } satisfies Actions;

@@ -15,7 +15,16 @@ First steps of creating a communication (a batch: one template and content set, 
    whose header matches a field's name or label (ignoring case, spaces and punctuation) are
    suggested. Required fields must be mapped; rows with empty required values are a warning.
    This is a simple first version; the final design follows Erik's proof of concept.
-4. Fill in fields and submit: not built yet.
+4. **Fill in fields** (`/communications/drafts/[id]/fields`): the form defined by the user input
+   fields of the template's data model (groups as fieldsets), the same component as the form
+   preview in the data model editor. Save draft stores valid values and allows empty required
+   fields; Continue needs everything valid. Values are stored typed in
+   `communications.field_values` (numbers as numbers, checkboxes as booleans). Rich text is a
+   plain text area for now.
+5. Submit: not built yet.
+
+When the data model has no database fields, the Data file and Map fields steps are left out and
+Start goes straight to Fill in fields.
 
 ## Storage
 

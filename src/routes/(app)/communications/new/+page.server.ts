@@ -45,7 +45,7 @@ export const actions = {
 			303,
 			databaseFields(template.model?.fields).length > 0
 				? communicationPaths.data(data.id)
-				: communicationPaths.draft(data.id)
+				: communicationPaths.fields(data.id)
 		);
 	}
 } satisfies Actions;

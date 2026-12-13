@@ -4,9 +4,9 @@
 	import FileSpreadsheet from '@lucide/svelte/icons/file-spreadsheet';
 	import LayoutTemplate from '@lucide/svelte/icons/layout-template';
 	import Pencil from '@lucide/svelte/icons/pencil';
+	import TextCursorInput from '@lucide/svelte/icons/text-cursor-input';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { draftCrumbs } from '#lib/communications/crumbs.js';
-	import { unmappedRequired } from '#lib/communications/mapping.js';
 	import { FlowSteps } from '#lib/components/communications/index.js';
 	import { PageHeader } from '#lib/components/page-header/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -25,10 +25,17 @@
 	let deleteOpen = $state(false);
 
 	const comm = $derived(data.communication);
-	const needsData = $derived(data.fields.length > 0);
-	const mappingDone = $derived(
-		!!data.dataFile?.mappingConfirmed &&
-			unmappedRequired(data.fields, data.dataFile.mapping).length === 0
+	const p = $derived(data.progress);
+	const needsData = $derived(p.needsData);
+	const mappingDone = $derived(p.mappingDone);
+	const current = $derived(
+		needsData && !p.hasFile
+			? 'data'
+			: needsData && !mappingDone
+				? 'mapping'
+				: !p.fieldsDone
+					? 'fields'
+					: 'submit'
 	);
 </script>
 
@@ -75,15 +82,12 @@
 	</PageHeader>
 
 	<FlowSteps
-		current={needsData && !data.dataFile
-			? 'data'
-			: needsData && !mappingDone
-				? 'mapping'
-				: 'fields'}
+		{current}
 		draftId={comm.id}
 		{needsData}
-		hasFile={!!data.dataFile}
+		hasFile={p.hasFile}
 		{mappingDone}
+		fieldsDone={p.fieldsDone}
 	/>
 
 	{#if form?.error === 'not_editable'}
@@ -140,7 +144,31 @@
 			{/if}
 		</Card.Root>
 
-		<p class="text-sm text-muted-foreground">{m.comm_next_coming()}</p>
+		<Card.Root>
+			<Card.Header>
+				<Card.Title class="flex items-center gap-2">
+					<TextCursorInput class="size-4 text-muted-foreground" />
+					{m.comm_fields_card()}
+				</Card.Title>
+				<Card.Description>
+					{p.fieldsDone ? m.comm_fields_status_done() : m.comm_fields_status_open()}
+				</Card.Description>
+			</Card.Header>
+			{#if comm.editable}
+				<Card.Content>
+					<Button
+						variant={p.fieldsDone ? 'outline' : 'default'}
+						href={communicationPaths.fields(comm.id)}
+					>
+						{p.fieldsDone ? m.comm_edit_fields() : m.comm_fill_fields()}
+					</Button>
+				</Card.Content>
+			{/if}
+		</Card.Root>
+
+		{#if current === 'submit'}
+			<p class="text-sm text-muted-foreground">{m.comm_next_submit()}</p>
+		{/if}
 	</div>
 </div>
 

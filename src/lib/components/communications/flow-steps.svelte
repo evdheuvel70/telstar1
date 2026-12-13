@@ -20,8 +20,16 @@
 		needsData: boolean;
 		hasFile?: boolean;
 		mappingDone?: boolean;
+		fieldsDone?: boolean;
 	};
-	let { current, draftId, needsData, hasFile = false, mappingDone = false }: Props = $props();
+	let {
+		current,
+		draftId,
+		needsData,
+		hasFile = false,
+		mappingDone = false,
+		fieldsDone = false
+	}: Props = $props();
 
 	const steps = $derived.by(() => {
 		const all: { id: FlowStep; label: string; done: boolean; href?: string }[] = [
@@ -42,7 +50,12 @@
 						}
 					]
 				: []),
-			{ id: 'fields', label: m.comm_step_fields(), done: false },
+			{
+				id: 'fields',
+				label: m.comm_step_fields(),
+				done: fieldsDone,
+				href: draftId && communicationPaths.fields(draftId)
+			},
 			{ id: 'submit', label: m.comm_step_submit(), done: false }
 		];
 		return all;
