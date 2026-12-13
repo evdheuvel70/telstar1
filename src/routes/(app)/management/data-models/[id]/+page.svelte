@@ -398,7 +398,7 @@
 <!-- The edited definition lives in this page, so switching tabs or opening the form preview
      keeps unsaved changes and open panels. -->
 <div class="flex flex-col gap-4">
-	<PageHeader {crumbs} title={data.model.name} icon={Database} description={data.model.description}>
+	<PageHeader {crumbs} title={data.model.name} description={data.model.description}>
 		{#snippet badges()}
 			<Badge variant="secondary">v{data.version.versionNo}</Badge>
 			{#if dirty}

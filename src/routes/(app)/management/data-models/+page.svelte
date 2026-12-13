@@ -5,8 +5,6 @@
 	import FolderPlus from '@lucide/svelte/icons/folder-plus';
 	import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
 	import FolderInput from '@lucide/svelte/icons/folder-input';
-	import FolderOpen from '@lucide/svelte/icons/folder-open';
-	import Library from '@lucide/svelte/icons/library';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -139,11 +137,7 @@
 	</div>
 {/if}
 
-<PageHeader
-	{crumbs}
-	title={currentFolder?.name ?? m.nav_data_models()}
-	icon={currentFolder ? FolderOpen : Library}
->
+<PageHeader {crumbs} title={currentFolder?.name ?? m.nav_data_models()}>
 	{#snippet actions()}
 		{#if currentFolder}
 			<Tooltip.Root>
