@@ -18,6 +18,7 @@ with a letter, and are unique within a model (case-insensitive).
 | Definition types, validation   | `src/lib/data-models/definition.ts`                           |
 | Version compare                | `src/lib/data-models/compare.ts`                              |
 | Sample CSV                     | `src/lib/data-models/sample-csv.ts`                           |
+| JSON export / import           | `src/lib/data-models/export.ts`, `[id]/export.json/+server.ts` |
 | Pages                          | `src/routes/(app)/management/data-models/`                    |
 | Template usage (stub for now)  | `src/lib/server/data-models/usage.ts`                         |
 
@@ -91,6 +92,36 @@ editor started from and refuses the save if someone else saved in the meantime.
   `definition.ts`): plain, multiline, richtext, number, date, checkbox, email, select,
   radio. Each lists which field types it suits and which validation rules apply. Add an
   entry there (plus its label in `messages/*.json`) to introduce a new input type.
+
+## Export and import (JSON)
+
+The editor's three-dot menu has **Export JSON** and **Import JSON...**.
+
+Export downloads the last saved version (or `?version=N`) as:
+
+```json
+{
+	"format": "telstar1.data-model",
+	"formatVersion": 1,
+	"name": "Customer letter",
+	"description": "",
+	"versionNo": 4,
+	"exportedAt": "2026-12-13T09:00:00.000Z",
+	"definition": { "groups": [], "fields": [] }
+}
+```
+
+`definition` is the definition JSON above. Import accepts this file, or a bare definition
+(`{ "groups": [...], "fields": [...] }`). Files with another `format`, or a higher
+`formatVersion`, are refused. Unknown properties are dropped.
+
+Import never saves on its own. After a preview (field and group counts, and how many fields
+are added, removed or changed compared with the editor), the file's fields replace the
+fields in the editor as unsaved changes. **Save version** then runs the usual checks
+(validation, warning about removed or renamed fields that templates use), with the change
+note prefilled as "Imported from <file>". Name, description and folder are not imported.
+Field ids are kept, so importing an export of the same model is compared field by field;
+a file from another model shows as fields removed and added.
 
 ## Translations
 
