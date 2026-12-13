@@ -82,6 +82,10 @@
 	"folder_edit": "Map bewerken",
 	"folder_move": "Verplaatsen",
 	"folder_delete_text": "Alleen lege mappen kunnen worden verwijderd.",
+	"folder_move_menu": "Map verplaatsen...",
+	"folder_delete_menu": "Map verwijderen...",
+	"folder_move_title": "\"{name}\" verplaatsen",
+	"folder_delete_title": "\"{name}\" verwijderen?",
 	"folder_tree_label": "Mappen",
 	"folder_breadcrumb_label": "Huidige map",
 	"folder_item_count": [

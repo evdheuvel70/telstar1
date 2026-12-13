@@ -52,7 +52,7 @@
 		emptyText: string;
 		/** Buttons on the left of the toolbar, e.g. "New data model", "New folder". */
 		actions?: Snippet;
-		/** Extra controls next to the breadcrumb, e.g. an "Edit folder" button. */
+		/** Object actions at the right of the breadcrumb row, e.g. Edit folder and a menu. */
 		crumbActions?: Snippet;
 	};
 	let {
@@ -73,7 +73,7 @@
 </script>
 
 <div class="grid gap-4">
-	<div class="flex flex-wrap items-center gap-1">
+	<div class="flex flex-wrap items-center gap-2">
 		<nav aria-label={m.folder_breadcrumb_label()}>
 			<ol class="flex flex-wrap items-center gap-1.5 text-sm">
 				{#each crumbs as crumb, i (i)}
@@ -97,7 +97,10 @@
 				{/each}
 			</ol>
 		</nav>
-		{@render crumbActions?.()}
+		{#if crumbActions}
+			<!-- Object actions at the far right, as in the data model editor header. -->
+			<div class="ml-auto flex items-center gap-2">{@render crumbActions()}</div>
+		{/if}
 	</div>
 
 	<!-- Toolbar: same layout as the data model editor's. -->

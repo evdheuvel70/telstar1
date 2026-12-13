@@ -3,7 +3,10 @@
 	import { goto } from '$app/navigation';
 	import Database from '@lucide/svelte/icons/database';
 	import FolderPlus from '@lucide/svelte/icons/folder-plus';
+	import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
+	import FolderInput from '@lucide/svelte/icons/folder-input';
 	import Pencil from '@lucide/svelte/icons/pencil';
+	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import Plus from '@lucide/svelte/icons/plus';
 	import {
 		FolderBrowser,
@@ -13,6 +16,7 @@
 	} from '#lib/components/folder-browser/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { NativeSelect } from '#lib/components/ui/native-select/index.js';
@@ -100,6 +104,8 @@
 	let newModelOpen = $state(false);
 	let newFolderOpen = $state(false);
 	let editFolderOpen = $state(false);
+	let moveFolderOpen = $state(false);
+	let deleteFolderOpen = $state(false);
 
 	// Folders the current folder may move into: not itself or anything below it.
 	const moveTargets = $derived(
@@ -143,19 +149,39 @@
 			<Tooltip.Root>
 				<Tooltip.Trigger onclick={() => (editFolderOpen = true)}>
 					{#snippet child({ props })}
-						<Button
-							variant="ghost"
-							size="icon"
-							class="size-7"
-							aria-label={m.folder_edit()}
-							{...props}
-						>
+						<Button variant="outline" size="icon" aria-label={m.folder_edit()} {...props}>
 							<Pencil />
 						</Button>
 					{/snippet}
 				</Tooltip.Trigger>
 				<Tooltip.Content>{m.folder_edit()}</Tooltip.Content>
 			</Tooltip.Root>
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger>
+					{#snippet child({ props })}
+						<Button
+							variant="outline"
+							size="icon"
+							aria-label={m.common_more_actions()}
+							title={m.common_more_actions()}
+							{...props}
+						>
+							<EllipsisVertical />
+						</Button>
+					{/snippet}
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Content align="end" class="min-w-48">
+					<DropdownMenu.Item onSelect={() => (moveFolderOpen = true)}>
+						<FolderInput />
+						{m.folder_move_menu()}
+					</DropdownMenu.Item>
+					<DropdownMenu.Separator />
+					<DropdownMenu.Item variant="destructive" onSelect={() => (deleteFolderOpen = true)}>
+						<Trash2 />
+						{m.folder_delete_menu()}
+					</DropdownMenu.Item>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
 		{/if}
 	{/snippet}
 	{#snippet actions()}
@@ -246,7 +272,7 @@
 	</Dialog.Content>
 </Dialog.Root>
 
-<!-- Edit folder: rename, move, delete -->
+<!-- Folder actions: Edit (pencil), Move and Delete (menu). Not shown at the root. -->
 {#if currentFolder}
 	<Dialog.Root bind:open={editFolderOpen}>
 		<Dialog.Content>
@@ -276,13 +302,21 @@
 					<Button type="submit" variant="secondary">{m.common_save()}</Button>
 				</div>
 			</form>
+		</Dialog.Content>
+	</Dialog.Root>
+
+	<Dialog.Root bind:open={moveFolderOpen}>
+		<Dialog.Content>
+			<Dialog.Header>
+				<Dialog.Title>{m.folder_move_title({ name: currentFolder.name })}</Dialog.Title>
+			</Dialog.Header>
 			<form
 				method="POST"
 				action="?/moveFolder"
 				use:enhance={() =>
 					async ({ update }) => {
 						await update({ reset: false, navigate: false });
-						editFolderOpen = false;
+						moveFolderOpen = false;
 					}}
 				class="grid gap-2"
 			>
@@ -298,22 +332,35 @@
 					<Button type="submit" variant="secondary">{m.folder_move()}</Button>
 				</div>
 			</form>
+		</Dialog.Content>
+	</Dialog.Root>
+
+	<Dialog.Root bind:open={deleteFolderOpen}>
+		<Dialog.Content>
+			<Dialog.Header>
+				<Dialog.Title>{m.folder_delete_title({ name: currentFolder.name })}</Dialog.Title>
+				<Dialog.Description>{m.folder_delete_text()}</Dialog.Description>
+			</Dialog.Header>
 			<form
 				method="POST"
 				action="?/deleteFolder"
 				use:enhance={() =>
 					async ({ result, update }) => {
-						editFolderOpen = false;
+						deleteFolderOpen = false;
 						if (result.type === 'success') {
 							const parent = currentFolder?.parent_id ?? null;
 							await goto(folderHref(parent), { invalidateAll: true });
 						} else await update({ navigate: false });
 					}}
-				class="mt-2 flex items-center justify-between gap-4 border-t pt-4"
+				class="grid gap-4"
 			>
 				<input type="hidden" name="id" value={currentFolder.id} />
-				<p class="text-sm text-muted-foreground">{m.folder_delete_text()}</p>
-				<Button type="submit" variant="destructive">{m.common_delete()}</Button>
+				<Dialog.Footer>
+					<Button variant="outline" onclick={() => (deleteFolderOpen = false)}>
+						{m.common_cancel()}
+					</Button>
+					<Button type="submit" variant="destructive">{m.common_delete()}</Button>
+				</Dialog.Footer>
 			</form>
 		</Dialog.Content>
 	</Dialog.Root>

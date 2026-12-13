@@ -82,6 +82,10 @@
 	"folder_edit": "Edit folder",
 	"folder_move": "Move",
 	"folder_delete_text": "Only empty folders can be deleted.",
+	"folder_move_menu": "Move folder...",
+	"folder_delete_menu": "Delete folder...",
+	"folder_move_title": "Move \"{name}\"",
+	"folder_delete_title": "Delete \"{name}\"?",
 	"folder_tree_label": "Folders",
 	"folder_breadcrumb_label": "Current folder",
 	"folder_item_count": [
