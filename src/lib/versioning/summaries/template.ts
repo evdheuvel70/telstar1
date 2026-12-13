@@ -8,9 +8,9 @@ import {
 } from './content.js';
 
 /**
- * Template versions: content (HTML), properties (page size and margins) and links (stylesheet
- * and data model, stored in meta). Snippet, media and attachment references are not stored on
- * templates yet; add aspects here when they are.
+ * Template versions: content (HTML), properties (page size and margins), links (stylesheet
+ * and data model) and sample data, the last three stored in meta. Snippet, media and
+ * attachment references are not stored on templates yet; add aspects here when they are.
  */
 export function generateTemplateSummary(previous: ContentState, current: ContentState) {
 	const a = parseTemplateMeta(previous.meta);
@@ -28,7 +28,7 @@ export function generateTemplateSummary(previous: ContentState, current: Content
 	};
 
 	// Settings this version of the app does not know about yet still count as configuration.
-	const known = new Set(['styleId', 'dataModelId', 'page']);
+	const known = new Set(['styleId', 'dataModelId', 'page', 'sampleData']);
 	const rest = (meta: unknown) =>
 		stableJson(
 			Object.fromEntries(
@@ -51,6 +51,9 @@ export function generateTemplateSummary(previous: ContentState, current: Content
 			removed: 'data_model_unlinked',
 			changed: 'data_model_changed'
 		}),
+		stableJson(a.sampleData) === stableJson(b.sampleData)
+			? null
+			: { aspect: 'sample_data', entry: { code: 'sample_data_updated' } },
 		reference('style_ref', a.styleId, b.styleId, {
 			added: 'style_ref_added',
 			removed: 'style_ref_removed',

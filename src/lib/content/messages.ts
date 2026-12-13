@@ -15,6 +15,10 @@ export function contentErrorMessage(kind: ContentKind, form: unknown, action?: s
 			return m.content_error_conflict();
 		case 'too_large':
 			return m.content_error_too_large();
+		case 'sample_too_large':
+			return m.tpl_sample_error_too_large();
+		case 'sample_invalid':
+			return m.tpl_sample_error_cannot_save();
 		case 'link_missing':
 			return m.tpl_error_link_missing();
 		case 'style_in_use':

@@ -605,5 +605,63 @@
 				"countPlural=other": "Modified {count} groups"
 			}
 		}
-	]
+	],
+	"tpl_tab_sample": "Sample data",
+	"tpl_sample_generate": "Generate from data model",
+	"tpl_sample_generate_confirm": "Replace the current sample data with a new example based on the data model?",
+	"tpl_sample_format": "Format JSON",
+	"tpl_sample_invalid": "Sample data is not valid",
+	"tpl_sample_no_model": "Link a data model under Links to generate sample data and check it against the model's fields.",
+	"tpl_sample_hint": "\"userInput\" holds the fields filled in once per communication, \"recipients\" one object per recipient with the database fields. Each recipient is personalized with both, so the template uses the field names directly. Sample data is saved with the template: Save version creates a new version.",
+	"tpl_sample_valid": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Valid JSON · {count} recipient",
+				"countPlural=other": "Valid JSON · {count} recipients"
+			}
+		}
+	],
+	"tpl_sample_error_syntax": "Not valid JSON: {detail}",
+	"tpl_sample_error_shape": "Expected an object with \"userInput\" (an object) and \"recipients\" (a list of objects).",
+	"tpl_sample_error_too_large": "The sample data is too large (at most 500 KB).",
+	"tpl_sample_error_cannot_save": "The sample data is not valid JSON in the expected shape. Fix it on the Sample data tab, or clear it, before saving.",
+	"tpl_sample_issues_title": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} difference from the data model",
+				"countPlural=other": "{count} differences from the data model"
+			}
+		}
+	],
+	"tpl_sample_issue_unknown": "{where}: \"{name}\" is not a field of the data model",
+	"tpl_sample_issue_wrong_place": "{where}: \"{name}\" belongs in the other part (user input or recipients)",
+	"tpl_sample_issue_missing": "{where}: required field \"{name}\" is missing or empty",
+	"tpl_sample_issue_type": "{where}: \"{name}\" should be of type {type}",
+	"tpl_sample_issue_option": "{where}: \"{name}\" is not one of the list values",
+	"tpl_sample_more": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "and {count} more",
+				"countPlural=other": "and {count} more"
+			}
+		}
+	],
+	"vs_aspect_sample_data": "sample data",
+	"vs_sum_sample_data_updated": "Updated sample data",
+	"tpl_download_html": "Download HTML",
+	"tpl_download_html_hint": "Personalized output for the first recipient in the sample data, with the stylesheet and page settings included. Uses the editor as it is now, unsaved changes included.",
+	"tpl_download_blocked_no_sample": "Add sample data on the Sample data tab first.",
+	"tpl_download_blocked_no_recipients": "The sample data has no recipients. Add at least one on the Sample data tab.",
+	"tpl_download_blocked_invalid": "The sample data is not valid. Fix it on the Sample data tab first.",
+	"tpl_download_failed": "The template could not be personalized (Handlebars error):",
+	"tpl_download_pdf": "Download PDF",
+	"tpl_pdf_failed": "The PDF could not be created.",
+	"tpl_pdf_unreachable": "The PDF service (Gotenberg) can't be reached. Locally, start it with: npm run services:up",
+	"tpl_pdf_too_large": "The document is too large to convert to PDF."
 }

@@ -4,6 +4,8 @@ import type { ContentKind } from '#lib/content/kinds.js';
 import type { Database } from '#lib/database.types.js';
 import { parseTemplateMeta } from '#lib/content/template-meta.js';
 import { folderPath } from '#lib/folders.js';
+import type { SampleField } from '#lib/content/sample-data.js';
+import { parseDefinition } from '#lib/data-models/definition.js';
 
 type Client = SupabaseClient<Database>;
 
@@ -94,4 +96,26 @@ export async function itemOptions(
 			label: [...folderPath(folders.data, r.folder_id).map((f) => f.name), r.name].join(' / ')
 		}))
 		.sort((a, b) => a.label.localeCompare(b.label));
+}
+
+/** The fields of every data model (latest version), for the template's Sample data tab. */
+export async function dataModelSampleFields(supabase: Client, tenantId: string) {
+	const { data, error: err } = await supabase
+		.from('data_models')
+		.select('id, latest:data_model_versions!data_models_latest_version_fkey (definition)')
+		.eq('tenant_id', tenantId)
+		.eq('archived', false);
+	if (err) error(500, err.message);
+	return Object.fromEntries(
+		data.map((dm) => [
+			dm.id,
+			(parseDefinition(dm.latest?.definition)?.fields ?? []).map((f): SampleField => ({
+				name: f.name,
+				type: f.type,
+				source: f.source,
+				required: f.required,
+				options: f.options?.map((o) => o.value)
+			}))
+		])
+	);
 }

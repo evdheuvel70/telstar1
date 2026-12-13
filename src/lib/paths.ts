@@ -1,12 +1,14 @@
 import { resolve } from '$app/paths';
-import type { Path } from '$app/types';
 
 /**
- * resolve() for paths inside the app. The (app) route group makes svelte-check reject plain
- * pathnames (see app-sidebar.svelte), hence the cast in one place.
+ * resolve() for paths inside the app, typed as a plain string function. The generated route
+ * types are a large union; once the app has enough routes TypeScript can no longer match a
+ * dynamic path against it, so the cast lives here, in one place.
  */
+const resolvePath = resolve as unknown as (path: string) => string;
+
 export function appPath(path: string): string {
-	return resolve(path as Path);
+	return resolvePath(path);
 }
 
 export const dataModelPaths = {

@@ -1,12 +1,20 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { beforeNavigate, invalidateAll } from '$app/navigation';
+	import Braces from '@lucide/svelte/icons/braces';
+	import CircleAlert from '@lucide/svelte/icons/circle-alert';
+	import CircleCheck from '@lucide/svelte/icons/circle-check';
 	import Code from '@lucide/svelte/icons/code';
+	import Download from '@lucide/svelte/icons/download';
+	import FileDown from '@lucide/svelte/icons/file-down';
+	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 	import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
 	import Eye from '@lucide/svelte/icons/eye';
 	import Link from '@lucide/svelte/icons/link';
 	import Paintbrush from '@lucide/svelte/icons/paintbrush';
 	import Ruler from '@lucide/svelte/icons/ruler';
+	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
+	import WandSparkles from '@lucide/svelte/icons/wand-sparkles';
 	import FolderInput from '@lucide/svelte/icons/folder-input';
 	import History from '@lucide/svelte/icons/history';
 	import Pencil from '@lucide/svelte/icons/pencil';
@@ -37,11 +45,21 @@
 		MAX_MARGIN,
 		marginSides,
 		pageSizeList,
+		outputDocument,
 		previewDocument,
 		type TemplateMeta
 	} from '#lib/content/template-meta.js';
+	import {
+		checkSampleData,
+		formatSampleData,
+		generateSampleData,
+		parseSampleText,
+		type SampleField,
+		type SampleIssue
+	} from '#lib/content/sample-data.js';
 	import { contentErrorMessage } from '#lib/content/messages.js';
-	import { formatDateTime } from '#lib/data-models/messages.js';
+	import { fieldTypeLabel, formatDateTime } from '#lib/data-models/messages.js';
+	import { recipientContext, renderTemplate } from '#lib/content/render.js';
 	import type { FolderRow } from '#lib/folders.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
@@ -63,6 +81,8 @@
 				meta: TemplateMeta;
 				styles: { id: string; label: string }[];
 				dataModels: { id: string; label: string }[];
+				/** Fields per data model id, for the Sample data tab. */
+				modelFields: Record<string, SampleField[]>;
 			} | null;
 		};
 		form: unknown;
@@ -92,9 +112,14 @@
 	let body = $state(initial().body);
 	let meta = $state(initial().meta);
 	let loadedVersion = $state(initial().no);
+	// Sample data is edited as JSON text; it is parsed when saving (see submittedMeta).
+	const savedSampleText = $derived(formatSampleData(data.template?.meta.sampleData ?? null));
+	let sampleText = $state(formatSampleData(initial().meta?.sampleData ?? null));
 	function resetToSaved() {
 		body = data.version.body;
 		meta = cloneMeta();
+		sampleText = formatSampleData(meta?.sampleData ?? null);
+		clientError = '';
 		sameMargins = allSidesEqual();
 		loadedVersion = data.version.versionNo;
 	}
@@ -103,12 +128,64 @@
 	});
 	const dirty = $derived(
 		body !== data.version.body ||
-			(data.template !== null && JSON.stringify(meta) !== JSON.stringify(data.template.meta))
+			(data.template !== null &&
+				(JSON.stringify(meta) !== JSON.stringify(data.template.meta) ||
+					sampleText !== savedSampleText))
 	);
 
 	// ------------------------------------------------------------- template tabs
 
-	let tab = $state<'design' | 'layout' | 'links'>('design');
+	let tab = $state<'design' | 'layout' | 'links' | 'sample'>('design');
+
+	// ---------------------------------------------------------------- sample data
+
+	const sampleParse = $derived(parseSampleText(sampleText));
+	const modelFields = $derived(
+		meta?.dataModelId ? (data.template?.modelFields[meta.dataModelId] ?? null) : null
+	);
+	const sampleIssues = $derived(
+		sampleParse.ok && sampleParse.value && modelFields
+			? checkSampleData(sampleParse.value, modelFields)
+			: []
+	);
+	/** Meta as it is saved: the sample data comes from the text. */
+	const submittedMeta = $derived(
+		meta ? { ...meta, sampleData: sampleParse.ok ? sampleParse.value : meta.sampleData } : null
+	);
+	let clientError = $state('');
+
+	function generateSample() {
+		if (!modelFields) return;
+		if (sampleText.trim() && !confirm(m.tpl_sample_generate_confirm())) return;
+		sampleText = formatSampleData(generateSampleData(modelFields));
+	}
+	function formatSample() {
+		if (sampleParse.ok) sampleText = formatSampleData(sampleParse.value);
+	}
+	function sampleIssueText(issue: SampleIssue): string {
+		const p = { name: issue.name, where: issue.where };
+		switch (issue.code) {
+			case 'unknown':
+				return m.tpl_sample_issue_unknown(p);
+			case 'wrong_place':
+				return m.tpl_sample_issue_wrong_place(p);
+			case 'missing':
+				return m.tpl_sample_issue_missing(p);
+			case 'option':
+				return m.tpl_sample_issue_option(p);
+			case 'type':
+				return m.tpl_sample_issue_type({ ...p, type: fieldTypeLabel[issue.type]() });
+		}
+	}
+	const sampleErrorText = $derived(
+		sampleParse.ok
+			? ''
+			: sampleParse.error === 'syntax'
+				? m.tpl_sample_error_syntax({ detail: sampleParse.detail ?? '' })
+				: sampleParse.error === 'shape'
+					? m.tpl_sample_error_shape()
+					: m.tpl_sample_error_too_large()
+	);
 	let previewing = $state(false);
 
 	const allSidesEqual = () => {
@@ -137,15 +214,128 @@
 	// The preview uses the latest CSS of the selected stylesheet, fetched when needed.
 	let styleCss = $state<{ id: string; css: string } | null>(null);
 	let styleError = $state(false);
+	async function fetchStyleCss(id: string): Promise<string> {
+		if (styleCss?.id === id) return styleCss.css;
+		const r = await fetch(styleCssPath(id));
+		if (!r.ok) throw new Error(String(r.status));
+		const css = await r.text();
+		styleCss = { id, css };
+		return css;
+	}
 	$effect(() => {
 		const id = meta?.styleId;
 		if (!previewing || !id || styleCss?.id === id) return;
 		styleError = false;
-		fetch(styleCssPath(id))
-			.then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
-			.then((css) => (styleCss = { id, css }))
-			.catch(() => (styleError = true));
+		fetchStyleCss(id).catch(() => (styleError = true));
 	});
+
+	// ------------------------------------------------------------- download HTML
+
+	/** Why Download HTML is not available, or '' when it is. */
+	const downloadBlocked = $derived(
+		!sampleParse.ok
+			? m.tpl_download_blocked_invalid()
+			: !sampleParse.value
+				? m.tpl_download_blocked_no_sample()
+				: sampleParse.value.recipients.length === 0
+					? m.tpl_download_blocked_no_recipients()
+					: ''
+	);
+	let downloadError = $state<{ title: string; detail?: string } | null>(null);
+	let downloading = $state<'html' | 'pdf' | null>(null);
+
+	/**
+	 * The output document: the HTML as it is in the editor (unsaved changes included),
+	 * personalized for the first recipient of the sample data, with the stylesheet inlined and
+	 * page size and margins as @page. Null (and downloadError set) when that fails.
+	 */
+	async function buildOutput(): Promise<string | null> {
+		if (!meta || downloadBlocked || !sampleParse.ok || !sampleParse.value) return null;
+		const context = recipientContext(sampleParse.value, 0);
+		if (!context) return null;
+		const result = renderTemplate(body, context);
+		if (!result.ok) {
+			downloadError = { title: m.tpl_download_failed(), detail: result.error };
+			return null;
+		}
+		let css = '';
+		if (meta.styleId) {
+			try {
+				css = await fetchStyleCss(meta.styleId);
+			} catch {
+				downloadError = { title: m.tpl_preview_style_error() };
+				return null;
+			}
+		}
+		return outputDocument(result.html, css, meta);
+	}
+
+	function saveFile(file: Blob, extension: string) {
+		const url = URL.createObjectURL(file);
+		const link = document.createElement('a');
+		link.href = url;
+		link.download = `${fileSlug(data.item.name)}.${extension}`;
+		link.click();
+		setTimeout(() => URL.revokeObjectURL(url), 1000);
+	}
+
+	async function downloadHtml() {
+		downloadError = null;
+		downloading = 'html';
+		try {
+			const html = await buildOutput();
+			if (html) saveFile(new Blob([html], { type: 'text/html;charset=utf-8' }), 'html');
+		} finally {
+			downloading = null;
+		}
+	}
+
+	/** The same document, printed to PDF by Gotenberg (Chromium) on the server. */
+	async function downloadPdf() {
+		downloadError = null;
+		downloading = 'pdf';
+		try {
+			const html = await buildOutput();
+			if (!html || !meta) return;
+			let response: Response;
+			try {
+				response = await fetch(paths.editor(data.item.id) + '/pdf', {
+					method: 'POST',
+					headers: { 'content-type': 'application/json' },
+					body: JSON.stringify({ html, page: meta.page })
+				});
+			} catch {
+				downloadError = { title: m.tpl_pdf_failed(), detail: m.common_error_unexpected() };
+				return;
+			}
+			if (!response.ok) {
+				const problem = (await response.json().catch(() => ({}))) as {
+					code?: string;
+					detail?: string;
+				};
+				downloadError = {
+					title:
+						problem.code === 'gotenberg_unreachable'
+							? m.tpl_pdf_unreachable()
+							: problem.code === 'too_large'
+								? m.tpl_pdf_too_large()
+								: m.tpl_pdf_failed(),
+					detail: problem.detail
+				};
+				return;
+			}
+			saveFile(await response.blob(), 'pdf');
+		} finally {
+			downloading = null;
+		}
+	}
+	const fileSlug = (name: string) =>
+		name
+			.normalize('NFKD')
+			.replace(/[\u0300-\u036f]/g, '')
+			.replace(/[^A-Za-z0-9]+/g, '-')
+			.replace(/^-|-$/g, '')
+			.toLowerCase() || 'template';
 	const previewHtml = $derived(
 		meta && previewing
 			? previewDocument(
@@ -165,10 +355,19 @@
 	/** One click, no dialog. Ignored while a save is running or when nothing changed. */
 	function saveVersion() {
 		if (!dirty || saving) return;
+		if (data.template && !sampleParse.ok) {
+			clientError = m.tpl_sample_error_cannot_save();
+			tab = 'sample';
+			return;
+		}
+		clientError = '';
 		saveForm?.requestSubmit();
 	}
 
-	const saveError = $derived(contentErrorMessage(kind, form, 'save'));
+	// The client-side sample data error goes away as soon as the JSON is fixed.
+	const saveError = $derived(
+		(clientError && !sampleParse.ok ? clientError : '') || contentErrorMessage(kind, form, 'save')
+	);
 	const moveError = $derived(contentErrorMessage(kind, form, 'move'));
 	const detailsError = $derived(contentErrorMessage(kind, form, 'details'));
 	const deleteError = $derived(contentErrorMessage(kind, form, 'delete'));
@@ -275,7 +474,8 @@
 		<div class="border-b">
 			<Tabs.Root
 				value={tab}
-				onValueChange={(v: string) => (tab = v === 'layout' || v === 'links' ? v : 'design')}
+				onValueChange={(v: string) =>
+					(tab = v === 'layout' || v === 'links' || v === 'sample' ? v : 'design')}
 			>
 				<Tabs.List variant="line" class="-mb-px" aria-label={m.tpl_tabs_label()}>
 					<Tabs.Trigger value="design">
@@ -289,6 +489,13 @@
 					<Tabs.Trigger value="links">
 						<Link />
 						{m.tpl_section_resources()}
+					</Tabs.Trigger>
+					<Tabs.Trigger value="sample">
+						<Braces />
+						{m.tpl_tab_sample()}
+						{#if !sampleParse.ok}
+							<CircleAlert class="text-destructive" aria-label={m.tpl_sample_invalid()} />
+						{/if}
 					</Tabs.Trigger>
 				</Tabs.List>
 			</Tabs.Root>
@@ -307,8 +514,40 @@
 						{/if}
 					</p>
 				{/if}
+				<div class="ml-auto">
+					<Tooltip.Root>
+						<Tooltip.Trigger>
+							{#snippet child({ props })}
+								<!-- A disabled button gets no hover, so the wrapper shows why. -->
+								<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+								<span {...props} tabindex={downloadBlocked ? 0 : -1} class="inline-flex">
+									<Button
+										size="sm"
+										variant="outline"
+										onclick={downloadHtml}
+										disabled={!!downloadBlocked || downloading !== null}
+									>
+										<Download />
+										{m.tpl_download_html()}
+									</Button>
+									<Button
+										size="sm"
+										variant="outline"
+										class="ml-2"
+										onclick={downloadPdf}
+										disabled={!!downloadBlocked || downloading !== null}
+									>
+										{#if downloading === 'pdf'}<LoaderCircle class="animate-spin" />{:else}<FileDown
+											/>{/if}
+										{m.tpl_download_pdf()}
+									</Button>
+								</span>
+							{/snippet}
+						</Tooltip.Trigger>
+						<Tooltip.Content>{downloadBlocked || m.tpl_download_html_hint()}</Tooltip.Content>
+					</Tooltip.Root>
+				</div>
 				<Tabs.Root
-					class="ml-auto"
 					value={previewing ? 'preview' : 'source'}
 					onValueChange={(v) => (previewing = v === 'preview')}
 				>
@@ -336,6 +575,18 @@
 					</Tabs.List>
 				</Tabs.Root>
 			</div>
+			{#if downloadError}
+				<div
+					role="alert"
+					class="grid gap-1 rounded-md border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+				>
+					<p class="font-medium">{downloadError.title}</p>
+					{#if downloadError.detail}
+						<pre
+							class="overflow-x-auto font-mono text-xs whitespace-pre-wrap">{downloadError.detail}</pre>
+					{/if}
+				</div>
+			{/if}
 			{#if previewing}
 				<Card.Root class="overflow-hidden py-0">
 					<!-- No scripts, no access to the app: the template is only displayed. -->
@@ -396,7 +647,7 @@
 				</fieldset>
 				<p class="text-xs text-muted-foreground">{m.tpl_prop_versioned_hint()}</p>
 			</div>
-		{:else}
+		{:else if tab === 'links'}
 			<div class="grid max-w-2xl content-start gap-6">
 				<div class="grid gap-2">
 					<Label for="tpl-style">{m.tpl_prop_style()}</Label>
@@ -420,6 +671,71 @@
 				</div>
 				<p class="text-xs text-muted-foreground">{m.tpl_prop_versioned_hint()}</p>
 			</div>
+		{:else}
+			<div class="flex flex-wrap items-center gap-2">
+				<Button size="sm" onclick={generateSample} disabled={!modelFields}>
+					<WandSparkles />
+					{m.tpl_sample_generate()}
+				</Button>
+				<Button
+					size="sm"
+					variant="outline"
+					onclick={formatSample}
+					disabled={!sampleParse.ok || !sampleText.trim()}
+				>
+					<Braces />
+					{m.tpl_sample_format()}
+				</Button>
+				<span class="ml-auto text-sm">
+					{#if !sampleParse.ok}
+						<span class="flex items-center gap-1 text-destructive">
+							<CircleAlert class="size-4 shrink-0" />
+							{sampleErrorText}
+						</span>
+					{:else if sampleParse.value}
+						<span class="flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
+							<CircleCheck class="size-4 shrink-0" />
+							{m.tpl_sample_valid({ count: sampleParse.value.recipients.length })}
+						</span>
+					{/if}
+				</span>
+			</div>
+			{#if !meta.dataModelId}
+				<p class="text-sm text-muted-foreground">{m.tpl_sample_no_model()}</p>
+			{/if}
+			<Card.Root class="gap-0 py-0">
+				<textarea
+					bind:value={sampleText}
+					aria-label={m.tpl_tab_sample()}
+					aria-invalid={!sampleParse.ok}
+					spellcheck="false"
+					autocapitalize="off"
+					autocomplete="off"
+					placeholder={'{ "userInput": {}, "recipients": [{}, {}] }'}
+					class="min-h-[50vh] w-full resize-y bg-transparent px-4 py-3 font-mono text-sm leading-relaxed [tab-size:2] outline-none placeholder:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+				></textarea>
+			</Card.Root>
+			{#if sampleIssues.length}
+				<div
+					class="grid gap-1 rounded-md border border-amber-500/50 bg-amber-500/5 px-4 py-3 text-sm"
+				>
+					<p class="flex items-center gap-2 font-medium">
+						<TriangleAlert class="size-4 shrink-0 text-amber-600" />
+						{m.tpl_sample_issues_title({ count: sampleIssues.length })}
+					</p>
+					<ul class="grid gap-0.5 pl-6">
+						{#each sampleIssues.slice(0, 20) as issue, i (i)}
+							<li>{sampleIssueText(issue)}</li>
+						{/each}
+					</ul>
+					{#if sampleIssues.length > 20}
+						<p class="pl-6 text-muted-foreground">
+							{m.tpl_sample_more({ count: sampleIssues.length - 20 })}
+						</p>
+					{/if}
+				</div>
+			{/if}
+			<p class="text-xs text-muted-foreground">{m.tpl_sample_hint()}</p>
 		{/if}
 	{:else}
 		{@render sourceEditor()}
@@ -449,7 +765,9 @@
 	}}
 >
 	<input type="hidden" name="body" value={body} />
-	{#if meta}<input type="hidden" name="meta" value={JSON.stringify(meta)} />{/if}
+	{#if submittedMeta}
+		<input type="hidden" name="meta" value={JSON.stringify(submittedMeta)} />
+	{/if}
 	<input type="hidden" name="baseVersionNo" value={data.version.versionNo} />
 </form>
 
