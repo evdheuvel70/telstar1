@@ -6,11 +6,13 @@
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
 	import Download from '@lucide/svelte/icons/download';
+	import Eye from '@lucide/svelte/icons/eye';
 	import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
 	import FileDown from '@lucide/svelte/icons/file-down';
 	import FileUp from '@lucide/svelte/icons/file-up';
 	import FolderPlus from '@lucide/svelte/icons/group';
 	import History from '@lucide/svelte/icons/history';
+	import List from '@lucide/svelte/icons/list';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Save from '@lucide/svelte/icons/save';
@@ -395,7 +397,8 @@
 
 <svelte:head><title>{data.model.name} · {m.nav_data_models()} · Telstar1</title></svelte:head>
 
-<!-- The tabs wrap the whole page so the Fields / Form preview switch can sit in the header. -->
+<!-- The tabs wrap the toolbar and both views. The edited definition lives in this page, so
+     switching views keeps unsaved changes and open panels. -->
 <Tabs.Root value="fields" class="gap-4">
 	<div class="flex flex-wrap items-start gap-3">
 		<Button variant="ghost" size="icon" href={backHref} aria-label={m.common_back()}>
@@ -424,10 +427,6 @@
 			</p>
 		</div>
 		<div class="flex flex-wrap items-center gap-2">
-			<Tabs.List>
-				<Tabs.Trigger value="fields">{m.dm_tab_fields({ count: def.fields.length })}</Tabs.Trigger>
-				<Tabs.Trigger value="preview">{m.dm_tab_preview()}</Tabs.Trigger>
-			</Tabs.List>
 			<DropdownMenu.Root>
 				<DropdownMenu.Trigger>
 					{#snippet child({ props })}
@@ -514,25 +513,42 @@
 		</div>
 	{/if}
 
-	<Tabs.Content value="fields" class="grid gap-3">
-		<div class="flex flex-wrap gap-2">
-			<Button size="sm" onclick={() => addField(null)}>
-				<Plus />
-				{m.dm_add_field()}
-			</Button>
-			<Button size="sm" variant="outline" onclick={addGroup}>
-				<FolderPlus />
-				{m.dm_add_group()}
-			</Button>
-			{#if issues.length}
-				<span class="flex items-center gap-1 self-center text-sm text-destructive">
-					<CircleAlert class="size-4" />
-					{m.dm_issue_count({ count: issues.length })}
-				</span>
-			{/if}
-			<p class="ml-auto self-center text-xs text-muted-foreground">{m.dm_groups_hint()}</p>
+	<!-- Toolbar directly above the field list / form preview. -->
+	<div class="flex flex-wrap items-center gap-2">
+		<Button size="sm" onclick={() => addField(null)}>
+			<Plus />
+			{m.dm_add_field()}
+		</Button>
+		<Button size="sm" variant="outline" onclick={addGroup}>
+			<FolderPlus />
+			{m.dm_add_group()}
+		</Button>
+		{#if issues.length}
+			<span class="flex items-center gap-1 text-sm text-destructive">
+				<CircleAlert class="size-4" />
+				{m.dm_issue_count({ count: issues.length })}
+			</span>
+		{/if}
+		<div class="ml-auto flex items-center gap-3">
+			<span class="text-sm text-muted-foreground">
+				{m.dm_field_count({ count: def.fields.length })}
+			</span>
+			<Tabs.List aria-label={m.dm_view_switch()}>
+				{#each [{ value: 'fields', label: m.dm_view_fields(), Icon: List }, { value: 'preview', label: m.dm_tab_preview(), Icon: Eye }] as view (view.value)}
+					<Tabs.Trigger
+						value={view.value}
+						aria-label={view.label}
+						title={view.label}
+						class="px-2.5 text-muted-foreground data-[state=active]:text-foreground"
+					>
+						<view.Icon />
+					</Tabs.Trigger>
+				{/each}
+			</Tabs.List>
 		</div>
+	</div>
 
+	<Tabs.Content value="fields" class="grid gap-3">
 		<Card.Root class="py-0">
 			<Table.Root>
 				<Table.Header>

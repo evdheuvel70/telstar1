@@ -206,13 +206,15 @@
 	],
 	"dm_dropped_used_warning": "Templates use these fields, which this version removes or renames: {names}. Those templates will show empty values until they are updated.",
 	"dm_dropped_used_confirm": "I understand, save anyway",
-	"dm_tab_fields": [
+	"dm_view_fields": "Fields",
+	"dm_view_switch": "View",
+	"dm_field_count": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],
 			"selectors": ["countPlural"],
 			"match": {
-				"countPlural=one": "Fields ({count})",
-				"countPlural=other": "Fields ({count})"
+				"countPlural=one": "{count} field",
+				"countPlural=other": "{count} fields"
 			}
 		}
 	],
@@ -233,7 +235,6 @@
 	"dm_edit_group": "Edit group",
 	"dm_move_group_up": "Move group up",
 	"dm_move_group_down": "Move group down",
-	"dm_groups_hint": "Groups are shown as separate blocks in the new-communication form.",
 	"dm_no_fields": "No fields yet. Add a field to get started.",
 	"dm_group_empty": "No fields in this group yet.",
 	"dm_ungrouped": "Not in a group",
@@ -352,15 +353,5 @@
 	"dm_discard_text": "You changed this panel but did not save. If you close it, these changes are lost.",
 	"dm_keep_editing": "Keep editing",
 	"dm_discard": "Discard changes",
-	"dm_field_delete_text": "Removes the field from the model when you next save a version.",
-	"dm_field_count": [
-		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
-			"match": {
-				"countPlural=one": "{count} field",
-				"countPlural=other": "{count} fields"
-			}
-		}
-	]
+	"dm_field_delete_text": "Removes the field from the model when you next save a version."
 }
