@@ -1,6 +1,7 @@
 # Interactive content: editable and selectable paragraphs
 
-Status: **design agreed** (2026-12-13), nothing built yet. Builds on the new communication flow
+Status: **design agreed** (2026-12-13). Build step 1 (Content areas tab, checks, rendering) is
+done; see "Implementation notes" at the end. Builds on the new communication flow
 (`docs/communications.md`, PR 18) and the template editor (PR 14 to 17).
 
 ## 1. The goal
@@ -127,7 +128,8 @@ Rule-driven content needs no new type at first: template authors use Handlebars 
 | `data-preselected` | option | Chosen when the communication starts |
 
 Each area also gets a stable id, stored by the editor as `data-area-id`, so renaming an area in a
-new template version keeps the user's values (as field ids do in data models).
+new template version keeps the user's values (as field ids do in data models). Options get one
+too, `data-option-id`, so a chosen inline option (which has no snippet id) can be stored.
 
 The option label the user sees is its `data-label`, or the snippet's name with its description as
 a hint. Users never see versions, as decided for all references.
@@ -348,3 +350,25 @@ Decided (Erik, 2026-12-13):
   which toolbar buttons the user gets, never fonts, colours or sizes. The rich-text
   editor is TipTap (decided 2026-12-14).
 - The data model's `richtext` input type stays, for free text that has no standard text.
+
+## 12. Implementation notes
+
+Step 1 (Content areas tab):
+
+- `src/lib/content/areas.ts` reads areas from the template HTML with parse5 (source locations on),
+  and writes changes back by splicing the source: only the changed start tags and contents are
+  rewritten, everything else stays as the author typed it. Managed attributes are written in a
+  fixed order; defaults are left out (`data-formatting="basic"`, `data-fields` unless `off`).
+  Other attributes (class, id, …) keep their text and order.
+- Saving a template gives every area and option an id where it has none (or a copy has the same
+  id twice) and refuses to save while `checkAreas` reports problems; the Content areas tab shows
+  them per row and in the side panel.
+- A new area is appended at the end of the body; the author moves it on the Design tab.
+- Rendering (`src/lib/content/render.ts`): areas are cut out of the template and replaced by
+  marker comments, the template is compiled, then each filled-in area is compiled separately
+  (strict) and put back. Download HTML/PDF in the template editor use this, with standard texts
+  and preselected options. The Design preview fills in the areas without Handlebars and outlines
+  them with their label.
+- The template editor loads all snippets (latest text) plus the texts of the versions the saved
+  template pins (`snippetLibrary` in `src/lib/server/content/load.ts`). A version pinned in the
+  editor but not saved yet previews with the latest text until the template is saved.

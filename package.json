@@ -58,6 +58,7 @@
 		"@supabase/ssr": "^0.12.7",
 		"@supabase/supabase-js": "^2.120.0",
 		"handlebars": "^4.7.10",
-		"papaparse": "^5.7.1"
+		"papaparse": "^5.7.1",
+		"parse5": "^8.1.1"
 	}
 }

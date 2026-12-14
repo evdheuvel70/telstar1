@@ -19,6 +19,8 @@ export function contentErrorMessage(kind: ContentKind, form: unknown, action?: s
 			return m.tpl_sample_error_too_large();
 		case 'sample_invalid':
 			return m.tpl_sample_error_cannot_save();
+		case 'areas_invalid':
+			return m.content_error_areas_invalid({ count: Number(f.detail) || 1 });
 		case 'link_missing':
 			return m.tpl_error_link_missing();
 		case 'style_in_use':

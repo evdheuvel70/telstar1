@@ -1,4 +1,5 @@
 import Handlebars from 'handlebars';
+import { noSnippets, splitAreas, type AreaValues, type SnippetResolver } from './areas.js';
 import type { SampleData, SampleRecord } from './sample-data.js';
 
 /**
@@ -13,11 +14,37 @@ export function recipientContext(sample: SampleData, index: number): SampleRecor
 	return recipient ? { ...sample.userInput, ...recipient } : null;
 }
 
-export function renderTemplate(html: string, context: SampleRecord): RenderResult {
+export type RenderOptions = {
+	/** Tenant default language: the language of data-label (needed to read content areas). */
+	defaultLocale: string;
+	/** Snippet text for content areas. Without it, snippet areas render empty. */
+	snippets?: SnippetResolver;
+	/** The user's choices and edits; without them areas render their standard content. */
+	values?: AreaValues;
+};
+
+/**
+ * Renders a template for one recipient (docs/interactive-content.md, section 8): content areas
+ * are filled in and their data-* attributes removed; the template and each area are compiled
+ * separately, areas in strict mode so an unknown field gives a clear error.
+ */
+export function renderTemplate(
+	html: string,
+	context: SampleRecord,
+	options: RenderOptions = { defaultLocale: 'en' }
+): RenderResult {
 	try {
 		// A separate environment, so helpers registered elsewhere never leak in.
 		const env = Handlebars.create();
-		return { ok: true, html: env.compile(html)(context) };
+		const split = splitAreas(html, options.defaultLocale, options.snippets ?? noSnippets, {
+			values: options.values
+		});
+		let out = env.compile(split.source)(context);
+		split.areas.forEach((area, i) => {
+			const compiled = env.compile(area, { strict: true })(context);
+			out = out.replaceAll(split.marker(i), () => compiled);
+		});
+		return { ok: true, html: out };
 	} catch (err) {
 		return { ok: false, error: err instanceof Error ? err.message : String(err) };
 	}
