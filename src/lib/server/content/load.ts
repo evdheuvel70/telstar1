@@ -6,6 +6,7 @@ import { parseTemplateMeta } from '#lib/content/template-meta.js';
 import { folderPath } from '#lib/folders.js';
 import type { SampleField } from '#lib/content/sample-data.js';
 import { parseDefinition } from '#lib/data-models/definition.js';
+import type { SnippetInfo, SnippetLibrary } from '#lib/content/snippet-library.js';
 
 type Client = SupabaseClient<Database>;
 
@@ -118,4 +119,67 @@ export async function dataModelSampleFields(supabase: Client, tenantId: string) 
 			}))
 		])
 	);
+}
+
+/**
+ * Snippets for content areas (see snippet-library.ts): all snippets with their latest text, and
+ * the texts of the versions that `pinned` asks for.
+ */
+export async function snippetLibrary(
+	supabase: Client,
+	tenantId: string,
+	pinned: { id: string; version: number }[] = []
+): Promise<SnippetLibrary> {
+	const [{ data: rows, error: err }, folders] = await Promise.all([
+		supabase
+			.from('content_items')
+			.select(
+				'id, name, description, folder_id, latest:content_versions!content_items_latest_version_fkey (version_no, body)'
+			)
+			.eq('tenant_id', tenantId)
+			.eq('kind', 'snippet')
+			.eq('archived', false),
+		supabase
+			.from('folders')
+			.select('id, parent_id, name')
+			.eq('tenant_id', tenantId)
+			.eq('kind', 'snippet')
+	]);
+	if (err) error(500, err.message);
+	if (folders.error) error(500, folders.error.message);
+	const path = (folderId: string | null) => folderPath(folders.data, folderId).map((f) => f.name);
+
+	const snippets: SnippetInfo[] = rows
+		.map((r) => ({
+			id: r.id,
+			name: r.name,
+			label: [...path(r.folder_id), r.name].join(' / '),
+			description: r.description,
+			folderId: r.folder_id,
+			versionNo: r.latest?.version_no ?? 0,
+			body: r.latest?.body ?? '',
+			pinned: {}
+		}))
+		.sort((a, b) => a.label.localeCompare(b.label));
+
+	const byId = new Map(snippets.map((s) => [s.id, s]));
+	const wanted = pinned.filter(
+		(p, i) =>
+			byId.has(p.id) &&
+			p.version !== byId.get(p.id)!.versionNo &&
+			pinned.findIndex((q) => q.id === p.id && q.version === p.version) === i
+	);
+	await Promise.all(
+		wanted.map(async (p) => {
+			const v = await loadVersion(supabase, p.id, p.version);
+			if (v) byId.get(p.id)!.pinned[String(p.version)] = v.body;
+		})
+	);
+
+	return {
+		snippets,
+		folders: folders.data
+			.map((f) => ({ id: f.id, label: [...path(f.id)].join(' / ') }))
+			.sort((a, b) => a.label.localeCompare(b.label))
+	};
 }
