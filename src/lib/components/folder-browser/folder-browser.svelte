@@ -20,6 +20,8 @@
 		meta?: string;
 		/** Optional badge after the name. */
 		badge?: string;
+		/** Image shown instead of the item icon, e.g. a media file. */
+		thumbnail?: string;
 	};
 </script>
 
@@ -110,7 +112,20 @@
 				{#each items as item (item.id)}
 					<li>
 						<a href={item.href} class={rowClass}>
-							<ItemIcon class="size-5 shrink-0 text-muted-foreground" />
+							{#if item.thumbnail}
+								<span
+									class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted/50"
+								>
+									<img
+										src={item.thumbnail}
+										alt=""
+										loading="lazy"
+										class="max-h-full max-w-full object-contain"
+									/>
+								</span>
+							{:else}
+								<ItemIcon class="size-5 shrink-0 text-muted-foreground" />
+							{/if}
 							<span class="min-w-0 flex-1">
 								<span class="flex items-center gap-2">
 									<span class="truncate text-sm font-medium">{item.name}</span>
