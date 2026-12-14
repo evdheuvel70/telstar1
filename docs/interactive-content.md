@@ -176,9 +176,14 @@ form with an editor per area. Erik will specify the details.
 
 - **Right: the document preview** for a chosen recipient (recipient picker with arrows). It is
   read-only and updates live while the user types or chooses. Locked text is shown normally;
-  interactive areas get a dashed outline and a hand pointer. Hovering an area shows its label as a
-  small tag ("Introduction, editable"). Clicking an area selects it: a solid outline and light tint
-  mark the selected area for as long as it is open.
+  interactive areas get a dashed blue outline and a hand pointer.
+- **Area marker** (Erik, 2026-12-14): a small round blue badge sits on the **upper right corner**
+  of each area's outline, half outside it, so it never covers the start of the text. Same blue as
+  the outline, white icon: a pencil for editable areas, a checklist for multiple choice, a radio
+  dot for single choice. Hovering an area shows its label next to the badge ("Policy conditions,
+  choose up to 3"). Clicking the area or the badge selects it: the outline turns solid with a
+  light tint and the badge turns a darker blue for as long as it is open. The badge is the
+  area's focusable button for keyboard users (accessible name "Edit Introduction").
 - **Left, top: Letter details.** The data model's user input fields, as today.
 - **Left, middle: Text areas.** A compact list of all content areas in document order, one row
   each: label, type icon, and a status: **Standard**, **Modified**, **Chosen 2 of 3**, or
