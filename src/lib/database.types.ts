@@ -387,6 +387,46 @@ export type Database = {
 					}
 				];
 			};
+			communication_events: {
+				Row: {
+					id: number;
+					tenant_id: string;
+					communication_id: string;
+					action: string;
+					from_status: Database['public']['Enums']['comm_status'] | null;
+					to_status: Database['public']['Enums']['comm_status'];
+					actor_id: string | null;
+					notes: string | null;
+					details: Json;
+					created_at: string;
+				};
+				Insert: {
+					tenant_id: string;
+					communication_id: string;
+					action: string;
+					to_status: Database['public']['Enums']['comm_status'];
+					from_status?: Database['public']['Enums']['comm_status'] | null;
+					actor_id?: string | null;
+					notes?: string | null;
+					details?: Json;
+				};
+				Update: { notes?: string | null };
+				Relationships: [
+					{
+						foreignKeyName: 'communication_events_communication_id_fkey';
+						columns: ['communication_id'];
+						isOneToOne: false;
+						referencedRelation: 'communications';
+						referencedColumns: ['id'];
+					}
+				];
+			};
+			communication_views: {
+				Row: { user_id: string; communication_id: string; seen_at: string };
+				Insert: { user_id: string; communication_id: string; seen_at?: string };
+				Update: { seen_at?: string };
+				Relationships: [];
+			};
 			communications: {
 				Row: {
 					id: string;
@@ -400,6 +440,8 @@ export type Database = {
 					sender_user_id: string | null;
 					locked_versions: Json | null;
 					copied_from_id: string | null;
+					recipient_count: number | null;
+					submitted_at: string | null;
 					created_by: string;
 					created_at: string;
 					updated_at: string;
@@ -416,6 +458,8 @@ export type Database = {
 					sender_user_id?: string | null;
 					locked_versions?: Json | null;
 					copied_from_id?: string | null;
+					recipient_count?: number | null;
+					submitted_at?: string | null;
 					created_by?: string;
 					created_at?: string;
 					updated_at?: string;
@@ -432,6 +476,8 @@ export type Database = {
 					sender_user_id?: string | null;
 					locked_versions?: Json | null;
 					copied_from_id?: string | null;
+					recipient_count?: number | null;
+					submitted_at?: string | null;
 					created_by?: string;
 					created_at?: string;
 					updated_at?: string;
@@ -609,6 +655,25 @@ export type Database = {
 				};
 				Returns: string;
 			};
+			transition_communication: {
+				Args: { p_communication_id: string; p_action: string; p_notes?: string | null };
+				Returns: Database['public']['Enums']['comm_status'];
+			};
+			duplicate_communication: {
+				Args: { p_communication_id: string; p_title: string };
+				Returns: string;
+			};
+			update_tenant_settings: {
+				Args: { p_tenant_id: string; p_settings: Json };
+				Returns: Json;
+			};
+			mark_communication_seen: { Args: { p_communication_id: string }; Returns: undefined };
+			unseen_communications: {
+				Args: { p_tenant_id: string };
+				Returns: { list: string; unseen: number }[];
+			};
+			unseen_communication_ids: { Args: { p_ids: string[] }; Returns: string[] };
+			can_read_communication: { Args: { p_communication_id: string }; Returns: boolean };
 			set_version_comment: {
 				Args: {
 					p_resource_type: string;
