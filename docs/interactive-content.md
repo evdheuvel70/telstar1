@@ -181,10 +181,30 @@ The step from PR 18 gets a second part. Proposed layout (Erik will specify the d
     `data-reorder` is on, chosen paragraphs can be dragged into order.
   - `choice` optional: one switch, "Include *Late payment clause*", with the text below it.
 - **Right: live document preview** for a chosen recipient (the recipient picker from the preview
-  feature). Locked text is shown normally; interactive areas get a subtle outline, and clicking
-  one scrolls the form to it (and the other way round). This is the "document view with
-  highlighted parts" that Inspire and Empower use, without the cost of editing inside the page
-  layout.
+  feature). The preview is read-only: all editing happens in the form. It updates live while the
+  user types or chooses. Locked text is shown normally and interactive areas get a subtle dashed
+  outline. This is the "document view with highlighted parts" that Inspire and Empower use,
+  without the cost of editing inside the page layout.
+
+**Preview and form are linked** (decided, Erik 2026-12-14), so it feels like editing in the
+document while the locked text stays safe:
+
+- **Click in the preview, land in the form.** Clicking an editable area in the preview scrolls the
+  form to its editor and puts the cursor in it. Clicking a choice area scrolls to its options and
+  focuses the first one (or the chosen one). The pointer shows a hand over areas only; locked text
+  does nothing.
+- **Highlight while editing.** The area whose control has focus in the form gets a solid
+  highlight in the preview (outline plus light tint), and the preview scrolls it into view if it
+  is off screen. The form card gets the same highlight colour, so the pair is easy to see.
+- **Hover.** Hovering an area in the preview shows its label as a small tag (for example
+  "Introduction, editable"), so the user knows what clicking will do.
+- **Keyboard and screen readers.** Areas in the preview are focusable with Tab and work with Enter,
+  and each has an accessible name ("Edit Introduction"). The link is a convenience: the form alone
+  is complete.
+- **Small screens.** Below the two-column width the preview moves under a **Preview** toggle;
+  clicking an area there closes the preview and moves to the form control.
+- How it works: the renderer keeps an id on each area element in the preview HTML (`data-area-id`,
+  in the preview only, never in the output), so the page can map preview clicks to form controls.
 
 Editing directly inside the rendered document is a possible later step; the form-plus-preview
 approach works on smaller screens and is far simpler to build and keep accessible.
@@ -275,7 +295,7 @@ options, so the author sees the standard document.
    pattern) that reads and writes the `data-*` attributes, save-time checks, and rendering with
    sample data.
 2. Fill in fields step: editable and choice areas, Modified and Reset, data field chips in TipTap.
-3. Live document preview beside the form.
+3. Live document preview beside the form, linked to it (click to edit, highlight while editing).
 4. Approver view with comparisons and **Show only changes**, once the approval flow exists.
 5. Rules on options.
 
