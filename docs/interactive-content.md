@@ -181,7 +181,9 @@ form with an editor per area. Erik will specify the details.
   "J. de Vries"). Clicking the counter opens a search box to jump to a record by number or by any
   mapped value (name, policy number, postcode). Records with warnings from the mapping step (such
   as an empty required field) show a warning icon, and a **Show only records with warnings**
-  filter lets the user check them one by one. The selected record is kept while the user switches
+  filter lets the user check them one by one. On such a record a banner above the preview says
+  what is wrong ("Warning 1 of 3: the required field Postcode is empty for this record") and the
+  empty value is marked in the document. The selected record is kept while the user switches
   areas, so they can see an edited paragraph for several customers. Without database fields the
   navigator is hidden and the preview shows the one document. Locked text is shown normally;
   interactive areas get a dashed blue outline and a hand pointer.
