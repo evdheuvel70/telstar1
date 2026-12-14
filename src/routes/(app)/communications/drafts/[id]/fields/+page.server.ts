@@ -15,7 +15,7 @@ export const load: PageServerLoad = async ({ locals, cookies, params }) => {
 
 /**
  * Save draft: store what is filled in (filled-in values must be valid, required ones may be
- * empty). Continue: everything must be valid, then go to the draft page.
+ * empty). Continue: everything must be valid, then go to the Submit step.
  */
 async function save({ locals, cookies, params, request }: RequestEvent, requireAll: boolean) {
 	const { tenant } = await requireTenantPrivilege(locals, cookies, 'communications.create');
@@ -32,7 +32,7 @@ async function save({ locals, cookies, params, request }: RequestEvent, requireA
 		.eq('id', draft.communication.id);
 	if (err) error(500, err.message);
 
-	if (requireAll) redirect(303, communicationPaths.draft(draft.communication.id));
+	if (requireAll) redirect(303, communicationPaths.submit(draft.communication.id));
 	return { saved: true };
 }
 

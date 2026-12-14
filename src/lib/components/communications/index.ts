@@ -1,2 +1,11 @@
 export { default as FlowSteps } from './flow-steps.svelte';
 export type { FlowStep } from './flow-steps.svelte';
+export { default as StatusBadge } from './status-badge.svelte';
+export { default as UnseenDot } from './unseen-dot.svelte';
+export { default as FieldValuesSummary } from './field-values-summary.svelte';
+export { default as RecipientPreview } from './recipient-preview.svelte';
+export { default as RejectionNotice } from './rejection-notice.svelte';
+export { default as HistoryList } from './history-list.svelte';
+export { default as CommunicationTable } from './communication-table.svelte';
+export { default as ListPagination } from './list-pagination.svelte';
+export { default as CommunicationListPage } from './communication-list-page.svelte';
