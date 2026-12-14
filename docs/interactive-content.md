@@ -1,7 +1,9 @@
 # Interactive content: editable and selectable paragraphs
 
-Status: **design agreed** (2026-12-13). Build step 1 (Content areas tab, checks, rendering) is
-done; see "Implementation notes" at the end. Builds on the new communication flow
+Status: **design agreed** (2026-12-13). Build steps 1 (Content areas tab, checks, rendering)
+and 2 to 3 (Fill in fields with the shared editor and clickable preview) are done, except the
+record navigator, editing chosen paragraphs (`data-editable`) and "standard text has changed";
+see "Implementation notes" at the end. Builds on the new communication flow
 (`docs/communications.md`, PR 18) and the template editor (PR 14 to 17).
 
 ## 1. The goal
@@ -372,3 +374,30 @@ Step 1 (Content areas tab):
 - The template editor loads all snippets (latest text) plus the texts of the versions the saved
   template pins (`snippetLibrary` in `src/lib/server/content/load.ts`). A version pinned in the
   editor but not saved yet previews with the latest text until the template is saved.
+
+Steps 2 and 3 (Fill in fields):
+
+- Page: `src/routes/(app)/communications/drafts/[id]/fields`. Left: Letter details (user input
+  fields), Text areas list (`text-area-list.svelte`), the area panel (`area-fill-panel.svelte`)
+  with Previous/Next. Right: the read-only preview (`document-preview.svelte`): an iframe without
+  scripts (sandbox `allow-same-origin` so the page can handle clicks); the body is replaced in
+  place on every change, so typing does not reload it. Areas get the dashed outline and the round
+  badge (pencil, checklist, radio dot, switch) by CSS; red when required and empty after
+  Continue.
+- Editor: TipTap (`src/lib/components/rich-text`). One TipTap instance per area, created on first
+  visit and moved into the panel, so undo history stays per area and switching never loses
+  text. The schema follows the formatting profile, so pasted content is reduced to it.
+- Storage differs slightly from section 6: edited text keeps data fields as chips
+  (`<span data-field="firstName"></span>`), not as `{{firstName}}`. Rendering turns chips into
+  Handlebars and escapes braces the user typed (`chipsToHandlebars` in
+  `src/lib/content/rich-text.ts`), so typed text can never become a field. The server sanitises
+  every edit with the area's profile (`sanitizeAreaHtml`) and drops edits equal to the standard
+  text. Choices are stored as `{ optionId }` for the template's own options and `{ itemId }` for
+  snippets from a folder.
+- Checks (`checkContentValues`): maximum length and maximum choices always; required areas and
+  minimum choices on Continue, which opens the first area with a problem. "Fill in fields" counts
+  as done only when the areas pass too.
+- The preview shows the first recipient; the record navigator follows in its own PR.
+- Not built yet: editing chosen paragraphs (`data-editable`), "the standard text has changed
+  since you edited it" (the edit records `basedOn`), snapshots of `content_values` on
+  communication events (for the approver view, step 4).

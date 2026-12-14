@@ -9,6 +9,11 @@ import {
 } from '#lib/data-models/definition.js';
 import { cleanMapping, unmappedRequired } from '#lib/communications/mapping.js';
 import { validateValues, valueText } from '#lib/communications/field-values.js';
+import { checkContentValues, parseContentValues } from '#lib/communications/content-values.js';
+import { parseAreas } from '#lib/content/areas.js';
+import { libraryResolver } from '#lib/content/snippet-library.js';
+import { snippetLibrary } from '#lib/server/content/load.js';
+import { parseTemplateMeta } from '#lib/content/template-meta.js';
 
 type Client = SupabaseClient<Database>;
 
@@ -67,7 +72,14 @@ export async function templateWithModel(supabase: Client, tenantId: string, temp
 			model = { id: data.id, name: data.name, fields: definition.fields, definition };
 		}
 	}
-	return { id: template.id, name: template.name, model };
+	return {
+		id: template.id,
+		name: template.name,
+		model,
+		/** Latest HTML and properties, for content areas and the preview. */
+		body: template.latest?.body ?? '',
+		meta: parseTemplateMeta(template.latest?.meta)
+	};
 }
 
 /** Database (recipient) fields of a model, in display order. */
@@ -83,7 +95,7 @@ export async function loadDraft(supabase: Client, tenantId: string, id: string) 
 	const { data: comm, error: err } = await supabase
 		.from('communications')
 		.select(
-			'id, title, status, template_item_id, recipient_source, field_values, created_by, recipient_count, submitted_at, locked_versions, copied_from_id, created_at, updated_at'
+			'id, title, status, template_item_id, recipient_source, field_values, content_values, created_by, recipient_count, submitted_at, locked_versions, copied_from_id, created_at, updated_at'
 		)
 		.eq('id', id)
 		.eq('tenant_id', tenantId)
@@ -119,6 +131,19 @@ export async function loadDraft(supabase: Client, tenantId: string, id: string) 
 	const savedText = Object.fromEntries(
 		Object.entries(fieldValues).map(([k, v]) => [k, valueText(v)])
 	);
+	// Content areas count for "Fill in fields" done too. Labels are not needed, so any locale.
+	const areas = parseAreas(template.body, 'en');
+	const contentValues = parseContentValues(comm.content_values);
+	const areasDone =
+		areas.length === 0 ||
+		Object.keys(
+			checkContentValues(
+				areas,
+				contentValues,
+				libraryResolver(await snippetLibrary(supabase, tenantId)),
+				true
+			)
+		).length === 0;
 
 	return {
 		/** Which steps are complete. */
@@ -128,6 +153,7 @@ export async function loadDraft(supabase: Client, tenantId: string, id: string) 
 			mappingDone:
 				!!collection?.mapping_confirmed_at && unmappedRequired(fields, mapping).length === 0,
 			fieldsDone:
+				areasDone &&
 				Object.keys(validateValues(definition.fields, savedText, true).errors).length === 0
 		},
 		communication: {
@@ -150,6 +176,8 @@ export async function loadDraft(supabase: Client, tenantId: string, id: string) 
 		/** The model's groups and fields; the user input fields make the Fill in fields form. */
 		definition,
 		fieldValues,
+		/** Edits and choices in the template's content areas. */
+		contentValues,
 		dataFile: collection
 			? {
 					id: collection.id,

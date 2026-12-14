@@ -549,6 +549,7 @@ export type Database = {
 					channel: string | null;
 					template_item_id: string;
 					recipient_source: Json | null;
+					content_values: Json;
 					field_values: Json;
 					sender_user_id: string | null;
 					locked_versions: Json | null;
@@ -567,6 +568,7 @@ export type Database = {
 					channel?: string | null;
 					template_item_id: string;
 					recipient_source?: Json | null;
+					content_values?: Json;
 					field_values?: Json;
 					sender_user_id?: string | null;
 					locked_versions?: Json | null;
@@ -585,6 +587,7 @@ export type Database = {
 					channel?: string | null;
 					template_item_id?: string;
 					recipient_source?: Json | null;
+					content_values?: Json;
 					field_values?: Json;
 					sender_user_id?: string | null;
 					locked_versions?: Json | null;
