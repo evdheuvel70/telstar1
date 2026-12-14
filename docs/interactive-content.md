@@ -173,8 +173,17 @@ form with an editor per area. Erik will specify the details.
 
 ### Layout
 
-- **Right: the document preview** for a chosen recipient (recipient picker with arrows). It is
-  read-only and updates live while the user types or chooses. Locked text is shown normally;
+- **Right: the document preview.** It is read-only and updates live while the user types or
+  chooses.
+- **Browse through the records** (Erik, 2026-12-14): when the template's data model has database
+  fields, a record navigator sits above the preview: Previous and Next arrows, "Recipient 12 of
+  248" and the record's display name (the first mapped name-like field, for example
+  "J. de Vries"). Clicking the counter opens a search box to jump to a record by number or by any
+  mapped value (name, policy number, postcode). Records with warnings from the mapping step (such
+  as an empty required field) show a warning icon, and a **Show only records with warnings**
+  filter lets the user check them one by one. The selected record is kept while the user switches
+  areas, so they can see an edited paragraph for several customers. Without database fields the
+  navigator is hidden and the preview shows the one document. Locked text is shown normally;
   interactive areas get a dashed blue outline and a hand pointer.
 - **Area marker** (Erik, 2026-12-14): a small round blue badge sits on the **upper right corner**
   of each area's outline, half outside it, so it never covers the start of the text. Same blue as
