@@ -42,7 +42,7 @@ export type Database = {
 					email: string;
 					phone: string;
 					signature_path: string | null;
-					locale: string;
+					locale: string | null;
 					is_super_admin: boolean;
 					created_at: string;
 					updated_at: string;
@@ -54,7 +54,7 @@ export type Database = {
 					email?: string;
 					phone?: string;
 					signature_path?: string | null;
-					locale?: string;
+					locale?: string | null;
 					is_super_admin?: boolean;
 					created_at?: string;
 					updated_at?: string;
@@ -66,7 +66,7 @@ export type Database = {
 					email?: string;
 					phone?: string;
 					signature_path?: string | null;
-					locale?: string;
+					locale?: string | null;
 					is_super_admin?: boolean;
 					created_at?: string;
 					updated_at?: string;
