@@ -168,46 +168,66 @@ as Handlebars: braces typed by the user are escaped, so only chips become fields
 
 ## 5. What the user sees: the Fill in fields step
 
-The step from PR 18 gets a second part. Proposed layout (Erik will specify the details):
+The step from PR 18 gets a second part. The document is the starting point: the user clicks a
+paragraph in the preview and edits it in **one shared editor** (Erik, 2026-12-14), instead of a
+form with an editor per area. Erik will specify the details.
 
-- **Left: the guided form.** First the data model's user input fields (as today), then the content
-  areas in the order they appear in the template HTML, each as a card with label and help text.
-  - `editable`: TipTap editor with the profile's toolbar and Insert field, a character counter
-    when there is a maximum, a **Modified** badge once the text differs from the standard text,
+### Layout
+
+- **Right: the document preview** for a chosen recipient (recipient picker with arrows). It is
+  read-only and updates live while the user types or chooses. Locked text is shown normally;
+  interactive areas get a dashed outline and a hand pointer. Hovering an area shows its label as a
+  small tag ("Introduction, editable"). Clicking an area selects it: a solid outline and light tint
+  mark the selected area for as long as it is open.
+- **Left, top: Letter details.** The data model's user input fields, as today.
+- **Left, middle: Text areas.** A compact list of all content areas in document order, one row
+  each: label, type icon, and a status: **Standard**, **Modified**, **Chosen 2 of 3**, or
+  **Required** (red) while a required area is still empty. Clicking a row does the same as
+  clicking the area in the preview. This list keeps every area findable without scanning the page,
+  and shows at a glance what still needs attention.
+- **Left, bottom: the area panel.** One panel that shows the selected area:
+  - `editable`: the single rich-text editor, loaded with that area's text, with the profile's
+    toolbar (the toolbar changes per area), Insert field, character counter, a **Modified** badge
     and **Reset to standard text**.
-  - `choice` single: radio cards, each showing the snippet name and the first lines of its text,
-    with a **Preview** to read it in full.
-  - `choice` multiple: the same as checkboxes, with "choose up to 3" when limited; when
-    `data-reorder` is on, chosen paragraphs can be dragged into order.
+  - `choice` single: radio cards, each with the option name and the first lines of its text.
+  - `choice` multiple: the same as checkboxes, "choose up to 3"; drag to reorder when
+    `data-reorder` is on.
   - `choice` optional: one switch, "Include *Late payment clause*", with the text below it.
-- **Right: live document preview** for a chosen recipient (the recipient picker from the preview
-  feature). The preview is read-only: all editing happens in the form. It updates live while the
-  user types or chooses. Locked text is shown normally and interactive areas get a subtle dashed
-  outline. This is the "document view with highlighted parts" that Inspire and Empower use,
-  without the cost of editing inside the page layout.
+  - **Previous** and **Next** buttons step through the areas in document order, so a user can go
+    through the whole letter without the mouse.
+  - With nothing selected the panel says "Click a highlighted paragraph in the preview to edit
+    it" and offers **Start with the first text area**.
 
-**Preview and form are linked** (decided, Erik 2026-12-14), so it feels like editing in the
-document while the locked text stays safe:
+### Behaviour of the shared editor
 
-- **Click in the preview, land in the form.** Clicking an editable area in the preview scrolls the
-  form to its editor and puts the cursor in it. Clicking a choice area scrolls to its options and
-  focuses the first one (or the chosen one). The pointer shows a hand over areas only; locked text
-  does nothing.
-- **Highlight while editing.** The area whose control has focus in the form gets a solid
-  highlight in the preview (outline plus light tint), and the preview scrolls it into view if it
-  is off screen. The form card gets the same highlight colour, so the pair is easy to see.
-- **Hover.** Hovering an area in the preview shows its label as a small tag (for example
-  "Introduction, editable"), so the user knows what clicking will do.
-- **Keyboard and screen readers.** Areas in the preview are focusable with Tab and work with Enter,
-  and each has an accessible name ("Edit Introduction"). The link is a convenience: the form alone
-  is complete.
-- **Small screens.** Below the two-column width the preview moves under a **Preview** toggle;
-  clicking an area there closes the preview and moves to the form control.
-- How it works: the renderer keeps an id on each area element in the preview HTML (`data-area-id`,
-  in the preview only, never in the output), so the page can map preview clicks to form controls.
+- Switching areas never loses text: the editor's content is written to the area's value before the
+  next area loads (and the draft autosaves as today on Save draft).
+- Undo history is kept per area, so Ctrl+Z after switching back does not undo another area.
+- Validation (maximum length, required) is shown in the panel for the open area and as the status
+  in the Text areas list for all others. **Continue** checks all areas and opens the first one with
+  a problem.
+- Keyboard and screen readers: preview areas are focusable with Tab and open with Enter, each with
+  an accessible name ("Edit Introduction"); the Text areas list is the non-visual route through
+  the document.
+- Small screens: the preview moves under a **Preview** toggle; the Text areas list is the main
+  way to pick an area.
+- How it works: the renderer keeps an id on each area element in the preview HTML
+  (`data-area-id`, in the preview only, never in the output), so preview clicks map to areas.
 
-Editing directly inside the rendered document is a possible later step; the form-plus-preview
-approach works on smaller screens and is far simpler to build and keep accessible.
+### Trade-offs of one shared editor
+
+Better than an editor per area: a calm form that does not grow with the number of paragraphs, the
+user works from the document they know, one editor instance (lighter, simpler to build), and the
+toolbar only shows what the selected area allows.
+
+Costs, and how the design covers them: areas are not all visible as form fields (the Text areas
+list and the outlines in the preview), an empty required area is easy to miss (red Required
+status, Continue opens it), the user cannot compare two edited paragraphs side by side (they can
+read both in the preview), and switching must never lose text (written on every switch, undo per
+area).
+
+Editing directly inside the rendered document remains a possible later step; this approach keeps
+locked text safe and stays simple to build and keep accessible.
 
 Save draft and Continue work as they do now: Save draft keeps what is valid, Continue checks
 required areas, minimum and maximum choices, and maximum lengths.
@@ -294,8 +314,8 @@ options, so the author sees the standard document.
 1. Template editor: **Content areas** tab (list plus side panel, the data model field list
    pattern) that reads and writes the `data-*` attributes, save-time checks, and rendering with
    sample data.
-2. Fill in fields step: editable and choice areas, Modified and Reset, data field chips in TipTap.
-3. Live document preview beside the form, linked to it (click to edit, highlight while editing).
+2. Fill in fields step: the shared editor and choice controls, Modified and Reset, data field chips.
+3. Clickable document preview with the Text areas list and the shared area panel (section 5).
 4. Approver view with comparisons and **Show only changes**, once the approval flow exists.
 5. Rules on options.
 
@@ -306,7 +326,9 @@ Decided (Erik, 2026-12-13):
 - **A.** Areas are marked with `data-*` attributes on elements in the template HTML (3.1).
 - **C.** Editing a chosen paragraph is off by default, switched on per area (`data-editable`).
 - **D.** Tenant setting "Approve only when standard text is changed", default off.
-- **E.** Form plus live preview for v1; editing inside the document maybe later.
+- **E.** Form plus live preview for v1; editing inside the document maybe later. Refined
+  2026-12-14: the preview is clickable and the user edits the selected area in one shared editor
+  (section 5).
 - **B.** Three fixed formatting levels to start: `plain`, `basic` and `extended` (3.4). They set
   which toolbar buttons the user gets, never fonts, colours or sizes. Erik will choose the
   rich-text editor itself later (TipTap is the working assumption).
