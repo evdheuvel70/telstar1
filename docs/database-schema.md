@@ -113,6 +113,9 @@ create table group_members (
 
 ## 3. Folders and versioned content
 
+(As built: media and attachments use their own pair, `file_items` and `file_versions`,
+because a version holds a file instead of text; see docs/media-library.md.)
+
 Templates, snippets, styles, media and attachments share one pair of tables:
 an **item** (the thing in a folder, with a name) and its **versions** (every
 saved state). This gives all of them folders, version history and references
