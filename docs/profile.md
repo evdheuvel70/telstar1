@@ -12,7 +12,7 @@ edit their own profile; no privilege is needed.
   image (signatures are not versioned yet).
 - **Language**: English, Nederlands, or "Same as browser". Stored on the profile and written to
   Paraglide's language cookie; applied again at sign-in, so the choice follows the user to any
-  browser. The language switch in the sidebar user menu only changes the cookie for now.
+  browser. The language switch in the sidebar user menu saves the choice too (POST /api/locale).
 - **Organisations**: read only.
 
 ## Storage
