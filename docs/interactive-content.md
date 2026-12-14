@@ -134,8 +134,7 @@ a hint. Users never see versions, as decided for all references.
 
 ### 3.4 Formatting profiles
 
-Editable text is edited in a rich-text editor (TipTap is the working assumption; Erik will pick
-the editor later). Each area picks one of three fixed profiles (decided) that limits what the user can do,
+Editable text is edited with TipTap (decided, Erik 2026-12-14). Each area picks one of three fixed profiles (decided) that limits what the user can do,
 so the output stays on brand:
 
 | Profile | Allowed |
@@ -335,6 +334,6 @@ Decided (Erik, 2026-12-13):
   2026-12-14: the preview is clickable and the user edits the selected area in one shared editor
   (section 5).
 - **B.** Three fixed formatting levels to start: `plain`, `basic` and `extended` (3.4). They set
-  which toolbar buttons the user gets, never fonts, colours or sizes. Erik will choose the
-  rich-text editor itself later (TipTap is the working assumption).
+  which toolbar buttons the user gets, never fonts, colours or sizes. The rich-text
+  editor is TipTap (decided 2026-12-14).
 - The data model's `richtext` input type stays, for free text that has no standard text.
