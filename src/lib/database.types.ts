@@ -387,6 +387,170 @@ export type Database = {
 					}
 				];
 			};
+			communications: {
+				Row: {
+					id: string;
+					tenant_id: string;
+					title: string;
+					status: Database['public']['Enums']['comm_status'];
+					channel: string | null;
+					template_item_id: string;
+					recipient_source: Json | null;
+					field_values: Json;
+					sender_user_id: string | null;
+					locked_versions: Json | null;
+					copied_from_id: string | null;
+					created_by: string;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					id?: string;
+					tenant_id: string;
+					title: string;
+					status?: Database['public']['Enums']['comm_status'];
+					channel?: string | null;
+					template_item_id: string;
+					recipient_source?: Json | null;
+					field_values?: Json;
+					sender_user_id?: string | null;
+					locked_versions?: Json | null;
+					copied_from_id?: string | null;
+					created_by?: string;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					id?: string;
+					tenant_id?: string;
+					title?: string;
+					status?: Database['public']['Enums']['comm_status'];
+					channel?: string | null;
+					template_item_id?: string;
+					recipient_source?: Json | null;
+					field_values?: Json;
+					sender_user_id?: string | null;
+					locked_versions?: Json | null;
+					copied_from_id?: string | null;
+					created_by?: string;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: 'communications_template_item_id_fkey';
+						columns: ['template_item_id'];
+						isOneToOne: false;
+						referencedRelation: 'content_items';
+						referencedColumns: ['id'];
+					},
+					{
+						foreignKeyName: 'communications_tenant_id_fkey';
+						columns: ['tenant_id'];
+						isOneToOne: false;
+						referencedRelation: 'tenants';
+						referencedColumns: ['id'];
+					}
+				];
+			};
+			data_collections: {
+				Row: {
+					id: string;
+					tenant_id: string;
+					name: string;
+					model_id: string | null;
+					columns: string[];
+					mapping: Json;
+					mapping_confirmed_at: string | null;
+					source: Json;
+					row_count: number;
+					is_temporary: boolean;
+					communication_id: string | null;
+					created_by: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					id?: string;
+					tenant_id: string;
+					name: string;
+					model_id?: string | null;
+					columns?: string[];
+					mapping?: Json;
+					mapping_confirmed_at?: string | null;
+					source?: Json;
+					row_count?: number;
+					is_temporary?: boolean;
+					communication_id?: string | null;
+					created_by?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					id?: string;
+					tenant_id?: string;
+					name?: string;
+					model_id?: string | null;
+					columns?: string[];
+					mapping?: Json;
+					mapping_confirmed_at?: string | null;
+					source?: Json;
+					row_count?: number;
+					is_temporary?: boolean;
+					communication_id?: string | null;
+					created_by?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: 'data_collections_communication_id_fkey';
+						columns: ['communication_id'];
+						isOneToOne: false;
+						referencedRelation: 'communications';
+						referencedColumns: ['id'];
+					},
+					{
+						foreignKeyName: 'data_collections_model_id_fkey';
+						columns: ['model_id'];
+						isOneToOne: false;
+						referencedRelation: 'data_models';
+						referencedColumns: ['id'];
+					}
+				];
+			};
+			collection_records: {
+				Row: {
+					id: number;
+					tenant_id: string;
+					collection_id: string;
+					row_no: number;
+					data: Json;
+				};
+				Insert: {
+					id?: never;
+					tenant_id: string;
+					collection_id: string;
+					row_no: number;
+					data: Json;
+				};
+				Update: {
+					id?: never;
+					tenant_id?: string;
+					collection_id?: string;
+					row_no?: number;
+					data?: Json;
+				};
+				Relationships: [
+					{
+						foreignKeyName: 'collection_records_collection_id_fkey';
+						columns: ['collection_id'];
+						isOneToOne: false;
+						referencedRelation: 'data_collections';
+						referencedColumns: ['id'];
+					}
+				];
+			};
 		};
 		Views: { [_ in never]: never };
 		Functions: {
@@ -434,6 +598,17 @@ export type Database = {
 				};
 				Returns: Database['public']['Tables']['content_versions']['Row'];
 			};
+			upload_communication_data: {
+				Args: {
+					p_communication_id: string;
+					p_name: string;
+					p_columns: string[];
+					p_rows: Json;
+					p_source?: Json;
+					p_mapping?: Json;
+				};
+				Returns: string;
+			};
 			set_version_comment: {
 				Args: {
 					p_resource_type: string;
@@ -446,6 +621,15 @@ export type Database = {
 		};
 		Enums: {
 			content_kind: 'template' | 'style' | 'snippet';
+			comm_status:
+				| 'draft'
+				| 'pending_approval'
+				| 'rejected'
+				| 'waiting'
+				| 'queued'
+				| 'in_production'
+				| 'sent'
+				| 'archived';
 			folder_kind: 'template' | 'snippet' | 'style' | 'media' | 'attachment' | 'data_model';
 		};
 		CompositeTypes: { [_ in never]: never };
