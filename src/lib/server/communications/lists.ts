@@ -89,7 +89,7 @@ export async function listCommunications(
 }
 
 /** Rows per page in the communication lists. */
-export const PAGE_SIZE = 50;
+export const PAGE_SIZE = 25;
 
 /** The `?page=` of a list URL (1 when missing or invalid). */
 export function pageParam(url: URL): number {

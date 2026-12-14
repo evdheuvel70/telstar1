@@ -75,7 +75,7 @@ draft ─ submit ─> pending approval ─ approve ─> waiting ─> queued ─>
 
 ## Pages
 
-- Lists, 50 per page with a page browser: Drafts (draft), Pending and rejected, Submitted
+- Lists, 25 per page with a page browser: Drafts (draft), Pending and rejected, Submitted
   (waiting to sent), Archive: the user's own. Approvals: everything pending approval in the
   tenant, for approvers.
 - `/communications/[id]`: overview of a submitted communication: summary, fields, first

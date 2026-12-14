@@ -9,7 +9,7 @@
 	import CommunicationTable from './communication-table.svelte';
 	import ListPagination from './list-pagination.svelte';
 
-	/** A sidebar list page of communications: header, table, pages of 50. */
+	/** A sidebar list page of communications: header, table, pages of 25. */
 	type Props = {
 		list: CommList;
 		description: string;

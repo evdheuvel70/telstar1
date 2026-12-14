@@ -5,7 +5,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 
-	/** "1–50 of 120" with a page browser (previous, page numbers, next); hidden when everything fits on one page. */
+	/** "1–25 of 120" with a page browser (previous, page numbers, next); hidden when everything fits on one page. */
 	type Props = { page: number; pageSize: number; total: number };
 	let { page, pageSize, total }: Props = $props();
 
