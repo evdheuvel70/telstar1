@@ -12,8 +12,8 @@
 	import type { FolderRow } from '#lib/folders.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
-	import { cn } from '#lib/utils.js';
 	import { contentCrumbs } from './crumbs.js';
+	import DiffTable from './diff-table.svelte';
 
 	type VersionInfo = {
 		versionNo: number;
@@ -30,9 +30,11 @@
 			from: VersionInfo;
 			to: VersionInfo;
 			diff: DiffLine[];
+			/** Template styles (CSS) diff, empty when unchanged. */
+			stylesDiff: DiffLine[];
 			/** Template properties that changed (empty for styles and snippets). */
 			properties: {
-				property: 'style' | 'dataModel' | 'pageSize' | 'margins';
+				property: 'style' | 'dataModel';
 				from: string | null;
 				to: string | null;
 			}[];
@@ -54,45 +56,10 @@
 
 	const propertyLabel = {
 		style: m.tpl_prop_style,
-		dataModel: m.tpl_prop_data_model,
-		pageSize: m.tpl_prop_page_size,
-		margins: m.tpl_prop_margins
+		dataModel: m.tpl_prop_data_model
 	};
 
-	const added = $derived(data.diff.filter((l) => l.kind === 'added').length);
-	const removed = $derived(data.diff.filter((l) => l.kind === 'removed').length);
-
-	/** Unchanged lines shown around each change; longer unchanged runs are folded. */
-	const CONTEXT = 3;
-	let showAll = $state(false);
-
-	type Row = { type: 'line'; line: DiffLine } | { type: 'fold'; count: number };
-	const rows: Row[] = $derived.by(() => {
-		const lines = data.diff;
-		if (showAll) return lines.map((line) => ({ type: 'line' as const, line }));
-		const keep = lines.map(() => false);
-		lines.forEach((l, i) => {
-			if (l.kind === 'same') return;
-			for (let j = Math.max(0, i - CONTEXT); j <= Math.min(lines.length - 1, i + CONTEXT); j++) {
-				keep[j] = true;
-			}
-		});
-		// Folding a single line saves no space, so show it.
-		keep.forEach((k, i) => {
-			if (!k && (i === 0 || keep[i - 1]) && (i === keep.length - 1 || keep[i + 1])) keep[i] = true;
-		});
-		const out: Row[] = [];
-		let folded = 0;
-		lines.forEach((line, i) => {
-			if (keep[i]) {
-				if (folded) out.push({ type: 'fold', count: folded });
-				folded = 0;
-				out.push({ type: 'line', line });
-			} else folded++;
-		});
-		if (folded) out.push({ type: 'fold', count: folded });
-		return out;
-	});
+	const contentChanged = $derived(data.diff.some((l) => l.kind !== 'same'));
 </script>
 
 <svelte:head>
@@ -148,68 +115,20 @@
 			</tbody>
 		</table>
 	</Card.Root>
-	{#if added || removed}<h2 class="text-lg font-semibold">{m.content_compare_content()}</h2>{/if}
 {/if}
 
-{#if added === 0 && removed === 0}
-	{#if !data.properties.length}
-		<p class="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">
-			{m.content_compare_same()}
-		</p>
+{#if !contentChanged && !data.stylesDiff.length && !data.properties.length}
+	<p class="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">
+		{m.content_compare_same()}
+	</p>
+{/if}
+{#if contentChanged}
+	{#if data.properties.length || data.stylesDiff.length}
+		<h2 class="text-lg font-semibold">{m.content_compare_content()}</h2>
 	{/if}
-{:else}
-	<div class="flex flex-wrap items-center justify-between gap-2">
-		<p class="text-sm">
-			<span class="text-emerald-700 dark:text-emerald-400">
-				{m.content_compare_added({ count: added })}
-			</span>
-			·
-			<span class="text-destructive">{m.content_compare_removed({ count: removed })}</span>
-		</p>
-		<Button variant="outline" size="sm" onclick={() => (showAll = !showAll)}>
-			{showAll ? m.content_compare_changes_only() : m.content_compare_show_all()}
-		</Button>
-	</div>
-	<Card.Root class="overflow-hidden py-0">
-		<div class="overflow-x-auto">
-			<table class="w-full border-collapse font-mono text-xs leading-5">
-				<tbody>
-					{#each rows as row, i (i)}
-						{#if row.type === 'fold'}
-							<tr class="bg-muted/50 text-muted-foreground">
-								<td colspan="4" class="px-4 py-1 font-sans">
-									{m.content_compare_folded({ count: row.count })}
-								</td>
-							</tr>
-						{:else}
-							{@const l = row.line}
-							<tr
-								class={cn(
-									l.kind === 'added' && 'bg-emerald-600/10',
-									l.kind === 'removed' && 'bg-destructive/10'
-								)}
-							>
-								<td class="w-12 px-2 text-right text-muted-foreground select-none">
-									{l.kind === 'added' ? '' : l.from}
-								</td>
-								<td class="w-12 px-2 text-right text-muted-foreground select-none">
-									{l.kind === 'removed' ? '' : l.to}
-								</td>
-								<td
-									class={cn(
-										'w-5 text-center select-none',
-										l.kind === 'added' && 'text-emerald-700 dark:text-emerald-400',
-										l.kind === 'removed' && 'text-destructive'
-									)}
-								>
-									{l.kind === 'added' ? '+' : l.kind === 'removed' ? '-' : ''}
-								</td>
-								<td class="pr-4 whitespace-pre [tab-size:2]">{l.text}</td>
-							</tr>
-						{/if}
-					{/each}
-				</tbody>
-			</table>
-		</div>
-	</Card.Root>
+	<DiffTable diff={data.diff} />
+{/if}
+{#if data.stylesDiff.length}
+	<h2 class="text-lg font-semibold">{m.tpl_styles_title()}</h2>
+	<DiffTable diff={data.stylesDiff} />
 {/if}

@@ -1,5 +1,4 @@
 import { json } from '@sveltejs/kit';
-import { parseTemplateMeta } from '#lib/content/template-meta.js';
 import { loadItem } from '#lib/server/content/load.js';
 import { requireTenantPrivilege } from '#lib/server/context.js';
 import { htmlToPdf } from '#lib/server/gotenberg.js';
@@ -10,7 +9,7 @@ const MAX_HTML = 5_000_000;
 
 /**
  * Test PDF for the template editor: the browser sends the personalized HTML (the editor's
- * current state, with the stylesheet inlined) and the page settings; Gotenberg prints it.
+ * current state, with its CSS inlined); Gotenberg prints it.
  */
 export const POST: RequestHandler = async ({ locals, cookies, params, request }) => {
 	const { tenant } = await requireTenantPrivilege(locals, cookies, 'templates.manage');
@@ -18,7 +17,7 @@ export const POST: RequestHandler = async ({ locals, cookies, params, request })
 
 	const raw = await request.text();
 	if (raw.length > MAX_HTML) return json({ code: 'too_large' }, { status: 413 });
-	let body: { html?: unknown; page?: unknown };
+	let body: { html?: unknown };
 	try {
 		body = JSON.parse(raw) as typeof body;
 	} catch {
@@ -27,9 +26,7 @@ export const POST: RequestHandler = async ({ locals, cookies, params, request })
 	if (typeof body.html !== 'string' || !body.html) {
 		return json({ code: 'bad_request' }, { status: 400 });
 	}
-	const { page } = parseTemplateMeta({ page: body.page });
-
-	const result = await htmlToPdf(body.html, page);
+	const result = await htmlToPdf(body.html);
 	if (!result.ok) {
 		return json(
 			{ code: result.code, detail: result.detail },

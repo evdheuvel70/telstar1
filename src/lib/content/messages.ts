@@ -17,6 +17,8 @@ export function contentErrorMessage(kind: ContentKind, form: unknown, action?: s
 			return m.content_error_too_large();
 		case 'sample_too_large':
 			return m.tpl_sample_error_too_large();
+		case 'css_too_large':
+			return m.tpl_styles_error_too_large();
 		case 'sample_invalid':
 			return m.tpl_sample_error_cannot_save();
 		case 'areas_invalid':
