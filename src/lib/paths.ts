@@ -22,3 +22,22 @@ export const dataModelPaths = {
 		appPath(`/management/data-models/${id}/sample.csv`) + `?delimiter=${delimiter}`,
 	exportJson: (id: string) => appPath(`/management/data-models/${id}/export.json`)
 };
+
+/** The new-communication flow. Drafts live under /communications/drafts. */
+export const communicationPaths = {
+	new: () => appPath('/communications/new'),
+	drafts: () => appPath('/communications/drafts'),
+	draft: (id: string) => appPath(`/communications/drafts/${id}`),
+	data: (id: string) => appPath(`/communications/drafts/${id}/data`),
+	mapping: (id: string) => appPath(`/communications/drafts/${id}/mapping`),
+	fields: (id: string) => appPath(`/communications/drafts/${id}/fields`),
+	submit: (id: string) => appPath(`/communications/drafts/${id}/submit`),
+	view: (id: string) => appPath(`/communications/${id}`),
+	list: (href: string) => appPath(href)
+};
+
+/** Where a communication opens: its draft pages while it can be changed, else its overview. */
+export const communicationHref = (c: { id: string; status: string }) =>
+	c.status === 'draft' || c.status === 'rejected'
+		? communicationPaths.draft(c.id)
+		: communicationPaths.view(c.id);

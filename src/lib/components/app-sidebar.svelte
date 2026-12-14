@@ -19,8 +19,10 @@
 		profile: { full_name: string; email: string };
 		currentTenant: { name: string } | null;
 		privileges: Privilege[];
+		/** Hrefs of items with changes the user has not seen yet (red dot). */
+		unseen?: string[];
 	};
-	let { profile, currentTenant, privileges }: Props = $props();
+	let { profile, currentTenant, privileges, unseen = [] }: Props = $props();
 
 	const sidebar = Sidebar.useSidebar();
 	const homeHref = appPath('/');
@@ -56,6 +58,13 @@
 				<a href={appPath(item.href)} {...props}>
 					<item.icon />
 					<span>{item.label()}</span>
+					{#if unseen.includes(item.href)}
+						<span
+							class="ml-auto size-2 shrink-0 rounded-full bg-red-500"
+							role="img"
+							aria-label={m.comm_unseen()}
+						></span>
+					{/if}
 				</a>
 			{/snippet}
 		</Sidebar.MenuButton>

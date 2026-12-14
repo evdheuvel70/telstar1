@@ -207,8 +207,9 @@ Templates define which fields a user fills in. Field types must be
 
 ### Open questions
 
-- Can an editable paragraph start from a snippet (a library of approved
-  paragraphs the user picks from)?
+- Editable paragraphs that start from a snippet, and paragraphs the user picks
+  from a library of approved snippets: proposed in
+  [interactive-content.md](interactive-content.md) (content areas).
 - Conditional fields or sections (show only when a value is set)?
 
 ---

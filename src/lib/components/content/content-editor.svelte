@@ -58,6 +58,10 @@
 	import { contentErrorMessage } from '#lib/content/messages.js';
 	import { fieldTypeLabel, formatDateTime } from '#lib/data-models/messages.js';
 	import { recipientContext, renderTemplate } from '#lib/content/render.js';
+	import { checkAreas, expandAreas, parseAreas, PREVIEW_AREA_CSS } from '#lib/content/areas.js';
+	import { libraryResolver, type SnippetLibrary } from '#lib/content/snippet-library.js';
+	import SquareDashedMousePointer from '@lucide/svelte/icons/square-dashed-mouse-pointer';
+	import ContentAreas from './content-areas.svelte';
 	import type { FolderRow } from '#lib/folders.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
@@ -81,6 +85,10 @@
 				dataModels: { id: string; label: string }[];
 				/** Fields per data model id, for the Sample data tab. */
 				modelFields: Record<string, SampleField[]>;
+				/** Snippets and snippet folders for the content areas. */
+				snippets: SnippetLibrary;
+				/** Tenant default language: the language of data-label in content areas. */
+				defaultLocale: string;
 			} | null;
 		};
 		form: unknown;
@@ -132,7 +140,7 @@
 
 	// ------------------------------------------------------------- template tabs
 
-	let tab = $state<'design' | 'styles' | 'links' | 'sample'>('design');
+	let tab = $state<'design' | 'areas' | 'styles' | 'links' | 'sample'>('design');
 
 	// ---------------------------------------------------------------- sample data
 
@@ -150,6 +158,22 @@
 		meta ? { ...meta, sampleData: sampleParse.ok ? sampleParse.value : meta.sampleData } : null
 	);
 	let clientError = $state('');
+
+	// ------------------------------------------------------------ content areas
+
+	const areaLibrary = $derived(data.template?.snippets ?? { snippets: [], folders: [] });
+	const defaultLocale = $derived(data.template?.defaultLocale ?? 'en');
+	const snippetResolver = $derived(libraryResolver(areaLibrary));
+	/** Problems in the content areas; they block saving (the server checks the same). */
+	const areaIssueCount = $derived(
+		data.template
+			? checkAreas(parseAreas(body, defaultLocale), {
+					fieldNames: modelFields?.map((f) => f.name) ?? null,
+					snippets: new Map(areaLibrary.snippets.map((s) => [s.id, { versionNo: s.versionNo }])),
+					folderIds: new Set(areaLibrary.folders.map((f) => f.id))
+				}).length
+			: 0
+	);
 
 	function generateSample() {
 		if (!modelFields) return;
@@ -227,7 +251,7 @@
 		if (!meta || downloadBlocked || !sampleParse.ok || !sampleParse.value) return null;
 		const context = recipientContext(sampleParse.value, 0);
 		if (!context) return null;
-		const result = renderTemplate(body, context);
+		const result = renderTemplate(body, context, { defaultLocale, snippets: snippetResolver });
 		if (!result.ok) {
 			downloadError = { title: m.tpl_download_failed(), detail: result.error };
 			return null;
@@ -313,11 +337,12 @@
 	const previewHtml = $derived(
 		meta && previewing
 			? previewDocument(
-					body,
+					// Content areas show their standard content, outlined with their label.
+					expandAreas(body, defaultLocale, snippetResolver, { preview: true }),
 					combineCss({
 						linked: meta.styleId && styleCss?.id === meta.styleId ? styleCss.css : '',
 						template: meta.css
-					})
+					}) + PREVIEW_AREA_CSS
 				)
 			: ''
 	);
@@ -336,13 +361,19 @@
 			tab = 'sample';
 			return;
 		}
+		if (areaIssueCount) {
+			clientError = m.content_error_areas_invalid({ count: areaIssueCount });
+			tab = 'areas';
+			return;
+		}
 		clientError = '';
 		saveForm?.requestSubmit();
 	}
 
 	// The client-side sample data error goes away as soon as the JSON is fixed.
 	const saveError = $derived(
-		(clientError && !sampleParse.ok ? clientError : '') || contentErrorMessage(kind, form, 'save')
+		(clientError && (!sampleParse.ok || areaIssueCount) ? clientError : '') ||
+			contentErrorMessage(kind, form, 'save')
 	);
 	const moveError = $derived(contentErrorMessage(kind, form, 'move'));
 	const detailsError = $derived(contentErrorMessage(kind, form, 'details'));
@@ -451,12 +482,19 @@
 			<Tabs.Root
 				value={tab}
 				onValueChange={(v: string) =>
-					(tab = v === 'styles' || v === 'links' || v === 'sample' ? v : 'design')}
+					(tab = v === 'areas' || v === 'styles' || v === 'links' || v === 'sample' ? v : 'design')}
 			>
 				<Tabs.List variant="line" class="-mb-px" aria-label={m.tpl_tabs_label()}>
 					<Tabs.Trigger value="design">
 						<Paintbrush />
 						{m.tpl_tab_design()}
+					</Tabs.Trigger>
+					<Tabs.Trigger value="areas">
+						<SquareDashedMousePointer />
+						{m.tpl_tab_areas()}
+						{#if areaIssueCount}
+							<CircleAlert class="text-destructive" aria-label={m.tpl_areas_invalid()} />
+						{/if}
 					</Tabs.Trigger>
 					<Tabs.Trigger value="styles">
 						<Palette />
@@ -574,6 +612,13 @@
 			{:else}
 				{@render sourceEditor()}
 			{/if}
+		{:else if tab === 'areas'}
+			<ContentAreas
+				bind:body
+				library={areaLibrary}
+				{defaultLocale}
+				fieldNames={modelFields?.map((f) => f.name) ?? null}
+			/>
 		{:else if tab === 'styles'}
 			<Card.Root class="gap-0 py-0">
 				<div class="border-b px-4 py-2">

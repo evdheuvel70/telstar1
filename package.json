@@ -33,6 +33,7 @@
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
 		"@tailwindcss/vite": "^4.3.5",
 		"@types/node": "^22",
+		"@types/papaparse": "^5.5.3",
 		"bits-ui": "^2.24.0",
 		"clsx": "^2.1.1",
 		"eslint": "^10.15.0",
@@ -56,6 +57,8 @@
 	"dependencies": {
 		"@supabase/ssr": "^0.12.7",
 		"@supabase/supabase-js": "^2.120.0",
-		"handlebars": "^4.7.10"
+		"handlebars": "^4.7.10",
+		"papaparse": "^5.7.1",
+		"parse5": "^8.1.1"
 	}
 }

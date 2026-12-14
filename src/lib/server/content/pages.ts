@@ -15,8 +15,10 @@ import {
 	latestTemplates,
 	loadFolders,
 	loadItem,
-	loadVersion
+	loadVersion,
+	snippetLibrary
 } from './load.js';
+import { checkAreas, ensureAreaIds, parseAreas } from '#lib/content/areas.js';
 import { MAX_SAMPLE_BYTES } from '#lib/content/sample-data.js';
 
 /**
@@ -135,11 +137,23 @@ export async function editorLoad(kind: ContentKind, e: LoadEvent) {
 		isTemplate ? dataModelSampleFields(e.locals.supabase, tenant.id) : {}
 	]);
 	if (!version) error(500, 'This item has no versions');
+	// Snippets for the content areas, with the texts of the versions the template pins.
+	const snippets = isTemplate
+		? await snippetLibrary(e.locals.supabase, tenant.id, pinnedSnippets(version.body, tenant))
+		: null;
 	return {
 		// Template properties; null for styles and snippets.
-		template: isTemplate
-			? { meta: parseTemplateMeta(version.meta), styles, dataModels, modelFields }
-			: null,
+		template:
+			isTemplate && snippets
+				? {
+						meta: parseTemplateMeta(version.meta),
+						styles,
+						dataModels,
+						modelFields,
+						snippets,
+						defaultLocale: tenant.defaultLocale
+					}
+				: null,
 		item: {
 			id: item.id,
 			name: item.name,
@@ -164,7 +178,7 @@ export function editorActions(kind: ContentKind) {
 			const form = await e.request.formData();
 			const raw = form.get('body');
 			// Not trimmed: whitespace in code is the author's.
-			const body = typeof raw === 'string' ? raw.replace(/\r\n/g, '\n') : '';
+			let body = typeof raw === 'string' ? raw.replace(/\r\n/g, '\n') : '';
 			if (body.length > MAX_BODY) return fail(400, { action: 'save', error: 'too_large' });
 
 			let meta: Json = {};
@@ -183,6 +197,10 @@ export function editorActions(kind: ContentKind) {
 				if (sample && JSON.stringify(sample).length > MAX_SAMPLE_BYTES) {
 					return fail(400, { action: 'save', error: 'sample_too_large' });
 				}
+				// Content areas: every area keeps a stable id; problems block saving.
+				body = ensureAreaIds(body, tenant.defaultLocale);
+				const issues = await areaIssues(e, tenant.id, tenant.defaultLocale, body, meta);
+				if (issues) return fail(400, { action: 'save', error: 'areas_invalid', detail: issues });
 			}
 
 			// What changed since the version the editor started from (the latest; if someone else
@@ -266,6 +284,40 @@ export function editorActions(kind: ContentKind) {
 			redirect(303, contentPaths(kind).list(item.folder_id));
 		}
 	};
+}
+
+/** Snippet versions that the template's content areas pin. */
+function pinnedSnippets(body: string, tenant: { defaultLocale: string }) {
+	return parseAreas(body, tenant.defaultLocale).flatMap((a) =>
+		[a, ...a.options].flatMap((r) =>
+			r.snippetId && r.version !== null && Number.isInteger(r.version)
+				? [{ id: r.snippetId, version: r.version }]
+				: []
+		)
+	);
+}
+
+/** The number of content area problems (see checkAreas), as text; '' when there are none. */
+async function areaIssues(
+	e: Event,
+	tenantId: string,
+	defaultLocale: string,
+	body: string,
+	meta: Json
+): Promise<string> {
+	const areas = parseAreas(body, defaultLocale);
+	if (!areas.length) return '';
+	const dataModelId = (meta as { dataModelId?: string | null }).dataModelId;
+	const [library, fields] = await Promise.all([
+		snippetLibrary(e.locals.supabase, tenantId),
+		dataModelId ? dataModelSampleFields(e.locals.supabase, tenantId) : null
+	]);
+	const issues = checkAreas(areas, {
+		fieldNames: dataModelId ? (fields?.[dataModelId] ?? []).map((f) => f.name) : null,
+		snippets: new Map(library.snippets.map((s) => [s.id, { versionNo: s.versionNo }])),
+		folderIds: new Set(library.folders.map((f) => f.id))
+	});
+	return issues.length ? String(issues.length) : '';
 }
 
 // --------------------------------------------------------------------- history
