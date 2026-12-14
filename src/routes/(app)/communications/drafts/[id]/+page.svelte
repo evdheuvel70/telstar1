@@ -7,7 +7,10 @@
 	import TextCursorInput from '@lucide/svelte/icons/text-cursor-input';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { draftCrumbs } from '#lib/communications/crumbs.js';
-	import { FlowSteps } from '#lib/components/communications/index.js';
+	import Send from '@lucide/svelte/icons/send';
+	import { invalidate } from '$app/navigation';
+	import { onMount } from 'svelte';
+	import { FlowSteps, RejectionNotice, StatusBadge } from '#lib/components/communications/index.js';
 	import { PageHeader } from '#lib/components/page-header/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -20,6 +23,9 @@
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+
+	// Opening it marks it seen (on the server); refresh the sidebar dots.
+	onMount(() => invalidate('app:unseen'));
 
 	let renameOpen = $state(false);
 	let deleteOpen = $state(false);
@@ -43,6 +49,9 @@
 
 <div class="grid gap-6">
 	<PageHeader crumbs={draftCrumbs(comm)} title={comm.title}>
+		{#snippet badges()}
+			{#if comm.status === 'rejected'}<StatusBadge status={comm.status} />{/if}
+		{/snippet}
 		{#snippet actions()}
 			{#if comm.editable}
 				<Button
@@ -95,6 +104,10 @@
 	{/if}
 
 	<div class="grid max-w-3xl gap-4">
+		{#if data.rejection}
+			<RejectionNotice {...data.rejection} />
+		{/if}
+
 		<Card.Root>
 			<Card.Header>
 				<Card.Title class="flex items-center gap-2">
@@ -166,9 +179,22 @@
 			{/if}
 		</Card.Root>
 
-		{#if current === 'submit'}
-			<p class="text-sm text-muted-foreground">{m.comm_next_submit()}</p>
-		{/if}
+		<Card.Root>
+			<Card.Header>
+				<Card.Title class="flex items-center gap-2">
+					<Send class="size-4 text-muted-foreground" />
+					{m.comm_step_submit()}
+				</Card.Title>
+				<Card.Description>
+					{data.ready ? m.comm_submit_status_ready() : m.comm_submit_status_open()}
+				</Card.Description>
+			</Card.Header>
+			{#if data.ready}
+				<Card.Content>
+					<Button href={communicationPaths.submit(comm.id)}>{m.comm_review_and_submit()}</Button>
+				</Card.Content>
+			{/if}
+		</Card.Root>
 	</div>
 </div>
 

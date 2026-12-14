@@ -10,7 +10,7 @@
 
 	/**
 	 * Steps of the new-communication flow. The data file and mapping steps only appear when the
-	 * template's data model has database fields. Steps that are not built yet are shown, unlinked.
+	 * template's data model has database fields. Steps that can't be opened yet are shown, unlinked.
 	 */
 
 	type Props = {
@@ -56,7 +56,15 @@
 				done: fieldsDone,
 				href: draftId && communicationPaths.fields(draftId)
 			},
-			{ id: 'submit', label: m.comm_step_submit(), done: false }
+			{
+				id: 'submit',
+				label: m.comm_step_submit(),
+				done: false,
+				href:
+					draftId && fieldsDone && (!needsData || mappingDone)
+						? communicationPaths.submit(draftId)
+						: undefined
+			}
 		];
 		return all;
 	});

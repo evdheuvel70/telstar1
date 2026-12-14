@@ -1,12 +1,21 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { requireTenantPrivilege } from '#lib/server/context.js';
-import { loadDraft } from '#lib/server/communications/load.js';
+import { loadDraft, readyToSubmit } from '#lib/server/communications/load.js';
+import { lastRejection, markSeen } from '#lib/server/communications/lists.js';
 import { communicationPaths } from '#lib/paths.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, cookies, params }) => {
 	const { tenant } = await requireTenantPrivilege(locals, cookies, 'communications.create');
-	return loadDraft(locals.supabase, tenant.id, params.id);
+	const draft = await loadDraft(locals.supabase, tenant.id, params.id);
+	// Submitted ones have their own overview.
+	if (!draft.communication.editable) redirect(303, communicationPaths.view(draft.communication.id));
+	const rejection =
+		draft.communication.status === 'rejected'
+			? await lastRejection(locals.supabase, draft.communication.id)
+			: null;
+	await markSeen(locals.supabase, draft.communication.id);
+	return { ...draft, rejection, ready: readyToSubmit(draft) };
 };
 
 export const actions = {

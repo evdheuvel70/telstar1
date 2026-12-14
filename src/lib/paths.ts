@@ -30,5 +30,14 @@ export const communicationPaths = {
 	draft: (id: string) => appPath(`/communications/drafts/${id}`),
 	data: (id: string) => appPath(`/communications/drafts/${id}/data`),
 	mapping: (id: string) => appPath(`/communications/drafts/${id}/mapping`),
-	fields: (id: string) => appPath(`/communications/drafts/${id}/fields`)
+	fields: (id: string) => appPath(`/communications/drafts/${id}/fields`),
+	submit: (id: string) => appPath(`/communications/drafts/${id}/submit`),
+	view: (id: string) => appPath(`/communications/${id}`),
+	list: (href: string) => appPath(href)
 };
+
+/** Where a communication opens: its draft pages while it can be changed, else its overview. */
+export const communicationHref = (c: { id: string; status: string }) =>
+	c.status === 'draft' || c.status === 'rejected'
+		? communicationPaths.draft(c.id)
+		: communicationPaths.view(c.id);

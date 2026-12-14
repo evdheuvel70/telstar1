@@ -74,13 +74,16 @@ export async function templateWithModel(supabase: Client, tenantId: string, temp
 export const databaseFields = (fields: FieldDefinition[] | undefined) =>
 	(fields ?? []).filter((f) => f.source === 'data');
 
-/** A draft (or rejected) communication of the current user, with its template and data file. */
+/**
+ * A communication with its template and data file. Used by the draft steps (draft or rejected)
+ * and by the overview of submitted communications; RLS decides who can read it.
+ */
 export async function loadDraft(supabase: Client, tenantId: string, id: string) {
 	if (!isId(id)) error(404);
 	const { data: comm, error: err } = await supabase
 		.from('communications')
 		.select(
-			'id, title, status, template_item_id, recipient_source, field_values, created_at, updated_at'
+			'id, title, status, template_item_id, recipient_source, field_values, created_by, recipient_count, submitted_at, locked_versions, copied_from_id, created_at, updated_at'
 		)
 		.eq('id', id)
 		.eq('tenant_id', tenantId)
@@ -133,6 +136,11 @@ export async function loadDraft(supabase: Client, tenantId: string, id: string) 
 			status: comm.status,
 			createdAt: comm.created_at,
 			updatedAt: comm.updated_at,
+			createdBy: comm.created_by,
+			recipientCount: comm.recipient_count,
+			submittedAt: comm.submitted_at,
+			copiedFromId: comm.copied_from_id,
+			lockedVersions: (comm.locked_versions ?? null) as LockedVersions | null,
 			editable: comm.status === 'draft' || comm.status === 'rejected'
 		},
 		template: { id: template.id, name: template.name },
@@ -157,6 +165,15 @@ export async function loadDraft(supabase: Client, tenantId: string, id: string) 
 	};
 }
 
+type LockedRef = { itemId: string; versionId: string; versionNo: number };
+/** Versions fixed at approval (or submission), see transition_communication(). */
+export type LockedVersions = {
+	resolvedAt: string;
+	template?: LockedRef;
+	style?: LockedRef;
+	dataModel?: LockedRef;
+};
+
 export type Draft = Awaited<ReturnType<typeof loadDraft>>;
 
 /** First rows of a collection, for previews. */
@@ -170,3 +187,7 @@ export async function previewRows(supabase: Client, collectionId: string, limit 
 	if (err) error(500, err.message);
 	return data.map((r) => (r.data ?? {}) as Record<string, string>);
 }
+
+/** Every step before Submit is complete. */
+export const readyToSubmit = (d: Draft) =>
+	d.progress.fieldsDone && (!d.progress.needsData || d.progress.mappingDone);

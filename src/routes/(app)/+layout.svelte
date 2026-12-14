@@ -17,6 +17,7 @@
 			profile={data.profile}
 			currentTenant={data.currentTenant}
 			privileges={data.privileges}
+			unseen={data.unseen}
 		/>
 		<Sidebar.Inset>
 			<header class="flex h-14 shrink-0 items-center gap-2 border-b px-4">
