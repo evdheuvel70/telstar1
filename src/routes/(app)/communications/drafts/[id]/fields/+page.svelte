@@ -173,9 +173,7 @@
 			strict: false
 		})
 	);
-	const previewHtml = $derived(
-		previewDocument(rendered.ok ? rendered.html : '', data.preview.css, data.preview.meta)
-	);
+	const previewHtml = $derived(previewDocument(rendered.ok ? rendered.html : '', data.preview.css));
 
 	// ------------------------------------------------------------------- forms
 

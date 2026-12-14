@@ -2,7 +2,7 @@ import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import { contentKinds, contentPaths, type ContentKind } from '#lib/content/kinds.js';
 import { lineCount } from '#lib/content/messages.js';
 import { diffLines } from '#lib/content/diff.js';
-import { parseTemplateMeta } from '#lib/content/template-meta.js';
+import { MAX_TEMPLATE_CSS_BYTES, parseTemplateMeta } from '#lib/content/template-meta.js';
 import type { Json } from '#lib/database.types.js';
 import { requireTenantPrivilege } from '#lib/server/context.js';
 import { userNames } from '#lib/server/data-models/load.js';
@@ -184,7 +184,12 @@ export function editorActions(kind: ContentKind) {
 			let meta: Json = {};
 			if (kind === 'template') {
 				try {
-					meta = parseTemplateMeta(JSON.parse(str(form, 'meta') || '{}')) as unknown as Json;
+					const parsed = parseTemplateMeta(JSON.parse(str(form, 'meta') || '{}'));
+					parsed.css = parsed.css.replace(/\r\n/g, '\n');
+					if (new Blob([parsed.css]).size > MAX_TEMPLATE_CSS_BYTES) {
+						return fail(400, { action: 'save', error: 'css_too_large' });
+					}
+					meta = parsed as unknown as Json;
 				} catch {
 					return fail(400, { action: 'save', error: 'unexpected', detail: 'Invalid properties' });
 				}
@@ -409,9 +414,17 @@ export async function compareLoad(kind: ContentKind, e: LoadEvent) {
 		from: describe(from),
 		to: describe(to),
 		diff: diffLines(from.body, to.body),
+		/** Template styles (CSS) diff; empty when they are the same or for styles and snippets. */
+		stylesDiff: kind === 'template' ? templateStylesDiff(from.meta, to.meta) : [],
 		properties:
 			kind === 'template' ? await templatePropertyChanges(e, tenant.id, from.meta, to.meta) : []
 	};
+}
+
+function templateStylesDiff(fromRaw: unknown, toRaw: unknown) {
+	const a = parseTemplateMeta(fromRaw).css;
+	const b = parseTemplateMeta(toRaw).css;
+	return a === b ? [] : diffLines(a, b);
 }
 
 /** Template properties that differ between two versions, with names instead of ids. */
@@ -429,19 +442,9 @@ async function templatePropertyChanges(
 	]);
 	const label = (list: { id: string; label: string }[], id: string | null) =>
 		id ? (list.find((o) => o.id === id)?.label ?? id) : null;
-	const margins = (mt: typeof a) =>
-		[mt.page.margins.top, mt.page.margins.right, mt.page.margins.bottom, mt.page.margins.left]
-			.map((n) => `${n} mm`)
-			.join(' / ');
-	const rows: {
-		property: 'style' | 'dataModel' | 'pageSize' | 'margins';
-		from: string | null;
-		to: string | null;
-	}[] = [
+	const rows: { property: 'style' | 'dataModel'; from: string | null; to: string | null }[] = [
 		{ property: 'style', from: label(styles, a.styleId), to: label(styles, b.styleId) },
-		{ property: 'dataModel', from: label(models, a.dataModelId), to: label(models, b.dataModelId) },
-		{ property: 'pageSize', from: a.page.size, to: b.page.size },
-		{ property: 'margins', from: margins(a), to: margins(b) }
+		{ property: 'dataModel', from: label(models, a.dataModelId), to: label(models, b.dataModelId) }
 	];
 	return rows.filter((r) => r.from !== r.to);
 }

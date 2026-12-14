@@ -42,6 +42,20 @@
 
 	afterNavigate(() => sidebar.setOpenMobile(false));
 
+	/** Switch the interface language and keep the choice on the profile, as the profile page does. */
+	async function switchLocale(locale: Locale) {
+		try {
+			await fetch('/api/locale', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ locale })
+			});
+		} catch {
+			// The switch still applies to this browser through the cookie.
+		}
+		void setLocale(locale);
+	}
+
 	function isActive(item: NavItem) {
 		const path = page.url.pathname;
 		return item.href === '/'
@@ -164,7 +178,7 @@
 						</DropdownMenu.Label>
 						{#each locales as locale (locale)}
 							<DropdownMenu.Item
-								onSelect={() => setLocale(locale)}
+								onSelect={() => switchLocale(locale)}
 								disabled={locale === getLocale()}
 							>
 								<span class="pl-6">{languageNames[locale]()}</span>

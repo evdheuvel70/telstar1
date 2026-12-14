@@ -7,6 +7,7 @@ import {
 import { readFormValues, validateValues } from '#lib/communications/field-values.js';
 import { applyMapping } from '#lib/communications/mapping.js';
 import { parseAreas } from '#lib/content/areas.js';
+import { combineCss } from '#lib/content/template-meta.js';
 import { libraryResolver } from '#lib/content/snippet-library.js';
 import { communicationPaths } from '#lib/paths.js';
 import { requireTenantPrivilege } from '#lib/server/context.js';
@@ -36,8 +37,8 @@ export const load: PageServerLoad = async ({ locals, cookies, params }) => {
 		defaultLocale: tenant.defaultLocale,
 		preview: {
 			body: template.body,
-			meta: template.meta,
-			css: styleCss,
+			// Linked stylesheet first, then the template's own CSS (as in the template editor).
+			css: combineCss({ linked: styleCss, template: template.meta.css }),
 			library,
 			recipient,
 			recipientCount: draft.dataFile?.rowCount ?? 0

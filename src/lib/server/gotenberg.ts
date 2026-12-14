@@ -1,30 +1,25 @@
 import { GOTENBERG_URL } from '$app/env/private';
-import { pageSizes, type Margins, type PageSize } from '#lib/content/template-meta.js';
 
 /**
  * HTML to PDF with Gotenberg's Chromium route (https://gotenberg.dev/docs/routes). The HTML is a
- * complete document with its CSS inlined (see outputDocument); the page size and margins are
- * in its @page rule and are passed explicitly as well, so both agree.
+ * complete document with its CSS inlined (see outputDocument). Page size and margins come from
+ * its CSS @page rule (preferCssPageSize); without one the page is A4 with no margins, the same
+ * as the editor's preview.
  */
 export type PdfResult =
 	| { ok: true; pdf: ArrayBuffer }
 	| { ok: false; code: 'gotenberg_unreachable' | 'gotenberg_failed'; detail: string };
 
-export async function htmlToPdf(
-	html: string,
-	page: { size: PageSize; margins: Margins }
-): Promise<PdfResult> {
-	const { width, height } = pageSizes[page.size];
+export async function htmlToPdf(html: string): Promise<PdfResult> {
 	const form = new FormData();
 	form.append('files', new Blob([html], { type: 'text/html' }), 'index.html');
 	form.append('preferCssPageSize', 'true');
 	form.append('printBackground', 'true');
-	form.append('paperWidth', `${width}mm`);
-	form.append('paperHeight', `${height}mm`);
-	form.append('marginTop', `${page.margins.top}mm`);
-	form.append('marginRight', `${page.margins.right}mm`);
-	form.append('marginBottom', `${page.margins.bottom}mm`);
-	form.append('marginLeft', `${page.margins.left}mm`);
+	form.append('paperWidth', '210mm');
+	form.append('paperHeight', '297mm');
+	for (const side of ['marginTop', 'marginRight', 'marginBottom', 'marginLeft']) {
+		form.append(side, '0');
+	}
 
 	const url = `${GOTENBERG_URL.replace(/\/$/, '')}/forms/chromium/convert/html`;
 	let response: Response;
