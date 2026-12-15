@@ -95,3 +95,30 @@ function svgSize(bytes: Uint8Array) {
 	}
 	return {};
 }
+
+/** True when the bytes start like a PDF file. */
+export function looksLikePdf(bytes: Uint8Array): boolean {
+	return new TextDecoder().decode(bytes.subarray(0, 1024)).includes('%PDF-');
+}
+
+/**
+ * Page count and first page size (mm) of a PDF, or null when it can't be read: damaged,
+ * encrypted, or without pages. Encrypted PDFs are refused because they can't be used as page
+ * backgrounds.
+ */
+export async function inspectPdf(
+	bytes: Uint8Array
+): Promise<{ pages: number; widthMm: number; heightMm: number } | null> {
+	if (!looksLikePdf(bytes)) return null;
+	try {
+		const { PDFDocument } = await import('pdf-lib');
+		const doc = await PDFDocument.load(bytes, { updateMetadata: false });
+		const pages = doc.getPageCount();
+		if (!pages) return null;
+		const { width, height } = doc.getPage(0).getSize();
+		const mm = (pt: number) => Math.round((pt / 72) * 25.4 * 10) / 10;
+		return { pages, widthMm: mm(width), heightMm: mm(height) };
+	} catch {
+		return null;
+	}
+}

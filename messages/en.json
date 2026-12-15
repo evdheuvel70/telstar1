@@ -419,13 +419,13 @@
 	"med_root_folder": "All media",
 	"med_upload": "Upload",
 	"med_upload_title": "Upload file",
-	"med_upload_text": "PNG, JPEG, WebP, GIF or SVG, up to 10 MB.",
+	"med_upload_text": "PNG, JPEG, WebP, GIF, SVG or PDF, up to 10 MB.",
 	"med_file": "File",
 	"med_drop_hint": "Drop a file here or click to choose one",
 	"med_choose_other": "Choose another file",
 	"med_search_placeholder": "Search folders and files",
 	"med_search_empty": "No folders or files match your search.",
-	"med_folder_empty": "This folder is empty. Upload a logo, signature or letterhead image.",
+	"med_folder_empty": "This folder is empty. Upload a logo, signature, letterhead image or stationery PDF.",
 	"med_move_menu": "Move file...",
 	"med_move_text": "Choose the folder for this file. Moving does not create a new version.",
 	"med_delete_menu": "Delete file...",
@@ -445,7 +445,7 @@
 	"med_error_name_taken": "A file with this name already exists.",
 	"med_error_file_missing": "Choose a file to upload.",
 	"med_error_file_too_large": "The file is larger than 10 MB.",
-	"med_error_file_type": "This is not a supported image. Use PNG, JPEG, WebP, GIF or SVG.",
+	"med_error_file_type": "This is not a supported file. Use PNG, JPEG, WebP, GIF, SVG or PDF (not password protected).",
 	"med_error_conflict": "Someone else replaced this file in the meantime. Reload the page and try again.",
 	"content_error_conflict": "Someone else saved a new version in the meantime. Reload the page to see it; your unsaved changes are then lost, so copy them first.",
 	"content_error_too_large": "The content is too large to save (at most 2 MB).",
@@ -1095,5 +1095,49 @@
 	"fill_documents_count": "Documents: {count}",
 	"fill_record_error": "The recipient could not be loaded.",
 	"fill_tab_fields": "Fields",
-	"fill_tab_problem": "Needs attention"
+	"fill_tab_problem": "Needs attention",
+	"med_pdf_pages": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} page",
+				"countPlural=other": "{count} pages"
+			}
+		}
+	],
+	"med_pdf_size": "{width} × {height} mm",
+	"med_info_pages": "Pages",
+	"med_info_page_size": "Page size",
+	"med_pdf_background_hint": "Use this PDF as a page background in PDF output with {example} in a template's @page rule.",
+	"tpl_styles_background_hint": "Page backgrounds for PDF output: put a media library PDF behind the pages with {example} in an @page rule. Use @page :first for the first page, :left and :right for even and odd pages, media(\"Name\", 2) for another page of the PDF, and none for no background. The PDF preview shows them; the Design preview doesn't.",
+	"tpl_bg_issues_title": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} problem with the page backgrounds",
+				"countPlural=other": "{count} problems with the page backgrounds"
+			}
+		}
+	],
+	"tpl_bg_issues_tab": "Problems with the page backgrounds",
+	"tpl_bg_issue_syntax": "\"{value}\" is not a page background. Use media(\"Name\"), media(\"Name\", 2) or none.",
+	"tpl_bg_issue_not_found": "There is no PDF called \"{name}\" in the media library.",
+	"tpl_bg_issue_not_pdf": "\"{name}\" in the media library is not a PDF. Page backgrounds must be PDF files.",
+	"tpl_bg_issue_page": [
+		{
+			"declarations": [
+				"input name",
+				"input page",
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "\"{name}\" has only {count} page, so it has no page {page}.",
+				"countPlural=other": "\"{name}\" has only {count} pages, so it has no page {page}."
+			}
+		}
+	]
 }

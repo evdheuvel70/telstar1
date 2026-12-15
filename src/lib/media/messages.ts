@@ -1,5 +1,7 @@
 import { actionErrorMessage } from '#lib/data-models/messages.js';
 import { m } from '#lib/paraglide/messages.js';
+import { getLocale } from '#lib/paraglide/runtime.js';
+import { pdfMeta } from './files.js';
 
 /** Error message from a media page's form action result, or '' when there is none. */
 export function mediaErrorMessage(form: unknown, action?: string): string {
@@ -22,4 +24,15 @@ export function mediaErrorMessage(form: unknown, action?: string): string {
 			// Folder errors and unexpected ones are shared with the other sections.
 			return actionErrorMessage(f.error, f.detail);
 	}
+}
+
+/** "2 pages · 210 × 297 mm" for a PDF, or null when its meta is missing. */
+export function formatPdfPages(meta: unknown): string | null {
+	const pdf = pdfMeta(meta);
+	if (!pdf) return null;
+	const mm = (n: number) => n.toLocaleString(getLocale(), { maximumFractionDigits: 1 });
+	return [
+		m.med_pdf_pages({ count: pdf.pages }),
+		m.med_pdf_size({ width: mm(pdf.widthMm), height: mm(pdf.heightMm) })
+	].join(' · ');
 }

@@ -20,6 +20,7 @@ import {
 } from './load.js';
 import { checkAreas, ensureAreaIds, parseAreas } from '#lib/content/areas.js';
 import { MAX_SAMPLE_BYTES } from '#lib/content/sample-data.js';
+import { mediaPdfs } from '#lib/server/page-backgrounds.js';
 
 /**
  * Server side of the template, style and snippet pages. Each route file passes its kind, e.g.
@@ -129,12 +130,13 @@ export async function editorLoad(kind: ContentKind, e: LoadEvent) {
 	const { tenant } = await context(kind, e);
 	const item = await loadItem(e.locals.supabase, tenant.id, kind, e.params.id ?? '');
 	const isTemplate = kind === 'template';
-	const [version, folders, styles, dataModels, modelFields] = await Promise.all([
+	const [version, folders, styles, dataModels, modelFields, backgroundPdfs] = await Promise.all([
 		loadVersion(e.locals.supabase, item.id),
 		loadFolders(e.locals.supabase, tenant.id, kind),
 		isTemplate ? itemOptions(e.locals.supabase, tenant.id, 'content_items', 'style') : [],
 		isTemplate ? itemOptions(e.locals.supabase, tenant.id, 'data_models', 'data_model') : [],
-		isTemplate ? dataModelSampleFields(e.locals.supabase, tenant.id) : {}
+		isTemplate ? dataModelSampleFields(e.locals.supabase, tenant.id) : {},
+		isTemplate ? mediaPdfs(e.locals.supabase, tenant.id) : []
 	]);
 	if (!version) error(500, 'This item has no versions');
 	// Snippets for the content areas, with the texts of the versions the template pins.
@@ -151,6 +153,8 @@ export async function editorLoad(kind: ContentKind, e: LoadEvent) {
 						dataModels,
 						modelFields,
 						snippets,
+						/** Media library PDFs, to check page backgrounds in the template styles. */
+						mediaPdfs: backgroundPdfs,
 						defaultLocale: tenant.defaultLocale
 					}
 				: null,

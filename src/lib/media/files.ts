@@ -1,8 +1,8 @@
 import { appPath } from '#lib/paths.js';
 
 /**
- * Media library files: logos, signature images and letterhead/stationery images used by
- * templates. Stored in the private "media" storage bucket (see the media library migration).
+ * Media library files: logos, signature images, letterhead/stationery images and stationery
+ * PDFs (page backgrounds, see docs/page-backgrounds.md) used by templates. Stored in the private "media" storage bucket (see the media library migration).
  */
 
 /** Same limit as the bucket's file_size_limit. */
@@ -14,7 +14,8 @@ export const MEDIA_TYPES = {
 	'image/jpeg': 'jpg',
 	'image/webp': 'webp',
 	'image/gif': 'gif',
-	'image/svg+xml': 'svg'
+	'image/svg+xml': 'svg',
+	'application/pdf': 'pdf'
 } as const;
 
 export type MediaType = keyof typeof MEDIA_TYPES;
@@ -40,6 +41,23 @@ export function formatFileSize(bytes: number, locale: string): string {
 	}
 	const digits = unit === 0 || value >= 10 ? 0 : 1;
 	return `${value.toLocaleString(locale, { maximumFractionDigits: digits })} ${units[unit]}`;
+}
+
+export const isPdf = (mime: string) => mime === 'application/pdf';
+
+/**
+ * What is known about a PDF from its file: page count and the size of its first page in mm,
+ * stored in file_versions.meta.
+ */
+export type PdfMeta = { pages: number; widthMm: number; heightMm: number };
+
+export function pdfMeta(meta: unknown): PdfMeta | null {
+	const m = meta as Partial<PdfMeta> | null;
+	return typeof m?.pages === 'number' &&
+		typeof m.widthMm === 'number' &&
+		typeof m.heightMm === 'number'
+		? { pages: m.pages, widthMm: m.widthMm, heightMm: m.heightMm }
+		: null;
 }
 
 /** "1200 × 400" when the dimensions are known. */

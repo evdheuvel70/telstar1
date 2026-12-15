@@ -56,6 +56,7 @@
 		type SampleIssue
 	} from '#lib/content/sample-data.js';
 	import { contentErrorMessage } from '#lib/content/messages.js';
+	import { checkPageBackgrounds, type BackgroundWarning } from '#lib/content/page-backgrounds.js';
 	import { fieldTypeLabel, formatDateTime } from '#lib/data-models/messages.js';
 	import { recipientContext, renderTemplate } from '#lib/content/render.js';
 	import { checkAreas, expandAreas, parseAreas, PREVIEW_AREA_CSS } from '#lib/content/areas.js';
@@ -87,6 +88,8 @@
 				modelFields: Record<string, SampleField[]>;
 				/** Snippets and snippet folders for the content areas. */
 				snippets: SnippetLibrary;
+				/** Media library PDFs, for checking page backgrounds (--page-background). */
+				mediaPdfs: { name: string; pages: number | null }[];
 				/** Tenant default language: the language of data-label in content areas. */
 				defaultLocale: string;
 			} | null;
@@ -207,6 +210,20 @@
 					? m.tpl_sample_error_shape()
 					: m.tpl_sample_error_too_large()
 	);
+	/** Page backgrounds in the template styles that can't be used (see page-backgrounds.ts). */
+	const backgroundWarnings = $derived(
+		meta && data.template ? checkPageBackgrounds(meta.css, data.template.mediaPdfs) : []
+	);
+	function backgroundWarningText(w: BackgroundWarning): string {
+		switch (w.code) {
+			case 'syntax':
+				return m.tpl_bg_issue_syntax({ value: w.value });
+			case 'not_found':
+				return m.tpl_bg_issue_not_found({ name: w.name });
+			case 'page':
+				return m.tpl_bg_issue_page({ name: w.name, page: w.page, count: w.pages });
+		}
+	}
 	let previewing = $state(false);
 
 	// The linked stylesheet's latest CSS, fetched when the preview or a download needs it.
@@ -288,6 +305,24 @@
 		}
 	}
 
+	/** Why a page background could not be used, from the PDF route's answer. */
+	function backgroundProblemText(p: {
+		code?: string;
+		name?: string;
+		page?: number;
+		pages?: number;
+	}): string | undefined {
+		const name = p.name ?? '';
+		switch (p.code) {
+			case 'background_not_found':
+				return m.tpl_bg_issue_not_found({ name });
+			case 'background_not_pdf':
+				return m.tpl_bg_issue_not_pdf({ name });
+			case 'background_page':
+				return m.tpl_bg_issue_page({ name, page: p.page ?? 1, count: p.pages ?? 0 });
+		}
+	}
+
 	/** The same document, printed to PDF by Gotenberg (Chromium) on the server. */
 	async function downloadPdf() {
 		downloadError = null;
@@ -310,6 +345,9 @@
 				const problem = (await response.json().catch(() => ({}))) as {
 					code?: string;
 					detail?: string;
+					name?: string;
+					page?: number;
+					pages?: number;
 				};
 				downloadError = {
 					title:
@@ -318,7 +356,7 @@
 							: problem.code === 'too_large'
 								? m.tpl_pdf_too_large()
 								: m.tpl_pdf_failed(),
-					detail: problem.detail
+					detail: backgroundProblemText(problem) ?? problem.detail
 				};
 				return;
 			}
@@ -499,6 +537,9 @@
 					<Tabs.Trigger value="styles">
 						<Palette />
 						{m.tpl_tab_styles()}
+						{#if backgroundWarnings.length}
+							<TriangleAlert class="text-amber-600" aria-label={m.tpl_bg_issues_tab()} />
+						{/if}
 					</Tabs.Trigger>
 					<Tabs.Trigger value="links">
 						<Link />
@@ -636,8 +677,26 @@
 					class="min-h-[60vh] w-full resize-y bg-transparent px-4 py-3 font-mono text-sm leading-relaxed [tab-size:2] outline-none placeholder:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
 				></textarea>
 			</Card.Root>
+			{#if backgroundWarnings.length}
+				<div
+					class="grid gap-1 rounded-md border border-amber-500/50 bg-amber-500/5 px-4 py-3 text-sm"
+				>
+					<p class="flex items-center gap-2 font-medium">
+						<TriangleAlert class="size-4 shrink-0 text-amber-600" />
+						{m.tpl_bg_issues_title({ count: backgroundWarnings.length })}
+					</p>
+					<ul class="grid gap-0.5 pl-6">
+						{#each backgroundWarnings as warning, i (i)}
+							<li>{backgroundWarningText(warning)}</li>
+						{/each}
+					</ul>
+				</div>
+			{/if}
 			<p class="text-xs text-muted-foreground">
 				{m.tpl_styles_hint({ example: '@page { size: A4; margin: 20mm; }' })}
+			</p>
+			<p class="text-xs text-muted-foreground">
+				{m.tpl_styles_background_hint({ example: '--page-background: media("Letterhead");' })}
 			</p>
 		{:else if tab === 'links'}
 			<div class="grid max-w-2xl content-start gap-6">

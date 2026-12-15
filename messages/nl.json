@@ -419,13 +419,13 @@
 	"med_root_folder": "Alle media",
 	"med_upload": "Uploaden",
 	"med_upload_title": "Bestand uploaden",
-	"med_upload_text": "PNG, JPEG, WebP, GIF of SVG, maximaal 10 MB.",
+	"med_upload_text": "PNG, JPEG, WebP, GIF, SVG of PDF, maximaal 10 MB.",
 	"med_file": "Bestand",
 	"med_drop_hint": "Sleep een bestand hierheen of klik om er een te kiezen",
 	"med_choose_other": "Ander bestand kiezen",
 	"med_search_placeholder": "Zoek in mappen en bestanden",
 	"med_search_empty": "Geen mappen of bestanden gevonden.",
-	"med_folder_empty": "Deze map is leeg. Upload een logo, handtekening of briefpapier.",
+	"med_folder_empty": "Deze map is leeg. Upload een logo, handtekening, briefpapier-afbeelding of briefpapier-PDF.",
 	"med_move_menu": "Bestand verplaatsen...",
 	"med_move_text": "Kies de map voor dit bestand. Verplaatsen maakt geen nieuwe versie.",
 	"med_delete_menu": "Bestand verwijderen...",
@@ -445,7 +445,7 @@
 	"med_error_name_taken": "Er bestaat al een bestand met deze naam.",
 	"med_error_file_missing": "Kies een bestand om te uploaden.",
 	"med_error_file_too_large": "Het bestand is groter dan 10 MB.",
-	"med_error_file_type": "Dit is geen ondersteunde afbeelding. Gebruik PNG, JPEG, WebP, GIF of SVG.",
+	"med_error_file_type": "Dit bestand wordt niet ondersteund. Gebruik PNG, JPEG, WebP, GIF, SVG of PDF (zonder wachtwoord).",
 	"med_error_conflict": "Iemand anders heeft dit bestand intussen vervangen. Laad de pagina opnieuw en probeer het nog eens.",
 	"content_error_conflict": "Iemand anders heeft intussen een nieuwe versie opgeslagen. Laad de pagina opnieuw om die te zien; jouw niet-opgeslagen wijzigingen gaan dan verloren, dus kopieer ze eerst.",
 	"content_error_too_large": "De inhoud is te groot om op te slaan (maximaal 2 MB).",
@@ -1095,5 +1095,49 @@
 	"fill_documents_count": "Documenten: {count}",
 	"fill_record_error": "De ontvanger kan niet worden geladen.",
 	"fill_tab_fields": "Velden",
-	"fill_tab_problem": "Vraagt aandacht"
+	"fill_tab_problem": "Vraagt aandacht",
+	"med_pdf_pages": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} pagina",
+				"countPlural=other": "{count} pagina's"
+			}
+		}
+	],
+	"med_pdf_size": "{width} × {height} mm",
+	"med_info_pages": "Pagina's",
+	"med_info_page_size": "Paginaformaat",
+	"med_pdf_background_hint": "Gebruik deze PDF als pagina-achtergrond in PDF-uitvoer met {example} in een @page-regel van een sjabloon.",
+	"tpl_styles_background_hint": "Pagina-achtergronden voor PDF-uitvoer: zet een PDF uit de mediabibliotheek achter de pagina's met {example} in een @page-regel. Gebruik @page :first voor de eerste pagina, :left en :right voor even en oneven pagina's, media(\"Naam\", 2) voor een andere pagina van de PDF en none voor geen achtergrond. De PDF toont ze; de Ontwerp-voorbeeldweergave niet.",
+	"tpl_bg_issues_title": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} probleem met de pagina-achtergronden",
+				"countPlural=other": "{count} problemen met de pagina-achtergronden"
+			}
+		}
+	],
+	"tpl_bg_issues_tab": "Problemen met de pagina-achtergronden",
+	"tpl_bg_issue_syntax": "\"{value}\" is geen pagina-achtergrond. Gebruik media(\"Naam\"), media(\"Naam\", 2) of none.",
+	"tpl_bg_issue_not_found": "Er staat geen PDF met de naam \"{name}\" in de mediabibliotheek.",
+	"tpl_bg_issue_not_pdf": "\"{name}\" in de mediabibliotheek is geen PDF. Pagina-achtergronden moeten PDF-bestanden zijn.",
+	"tpl_bg_issue_page": [
+		{
+			"declarations": [
+				"input name",
+				"input page",
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "\"{name}\" heeft maar {count} pagina, dus geen pagina {page}.",
+				"countPlural=other": "\"{name}\" heeft maar {count} pagina's, dus geen pagina {page}."
+			}
+		}
+	]
 }
