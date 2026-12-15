@@ -28,6 +28,8 @@
 		prefix?: string;
 		/** Shown when the model has no user input fields. */
 		emptyText?: string;
+		/** Groups as a simple subheading instead of a bordered box (Fill in fields). */
+		plainGroups?: boolean;
 	};
 	let {
 		definition,
@@ -36,7 +38,8 @@
 		values = $bindable(),
 		errors = {},
 		prefix = 'f.',
-		emptyText = m.dm_preview_empty()
+		emptyText = m.dm_preview_empty(),
+		plainGroups = false
 	}: Props = $props();
 
 	const t = (text: Record<string, string> | undefined) => translate(text, locale, defaultLocale);
@@ -143,8 +146,10 @@
 	<div class="grid max-w-2xl gap-6">
 		{#each sections as section (section.group?.id ?? 'ungrouped')}
 			{#if section.group}
-				<fieldset class="grid gap-4 rounded-lg border p-4">
-					<legend class="px-1 text-sm font-semibold">{t(section.group.title)}</legend>
+				<fieldset class={plainGroups ? 'grid gap-4' : 'grid gap-4 rounded-lg border p-4'}>
+					<legend class={plainGroups ? 'mb-2 text-sm font-medium' : 'px-1 text-sm font-semibold'}>
+						{t(section.group.title)}
+					</legend>
 					{#if t(section.group.description)}
 						<p class="-mt-2 text-sm text-muted-foreground">{t(section.group.description)}</p>
 					{/if}

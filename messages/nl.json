@@ -730,7 +730,7 @@
 	"comm_step_template": "Sjabloon",
 	"comm_step_data": "Databestand",
 	"comm_step_mapping": "Velden koppelen",
-	"comm_step_fields": "Velden invullen",
+	"comm_step_fields": "Inhoud",
 	"comm_step_submit": "Indienen",
 	"comm_rename": "Naam wijzigen",
 	"comm_title_label": "Titel",
@@ -800,8 +800,8 @@
 	"comm_fields_status_done": "Alle verplichte velden zijn ingevuld.",
 	"comm_fields_status_open": "Nog niet alle verplichte velden zijn ingevuld.",
 	"comm_fields_card": "Velden",
-	"comm_fill_fields": "Velden invullen",
-	"comm_edit_fields": "Velden wijzigen",
+	"comm_fill_fields": "Inhoud toevoegen",
+	"comm_edit_fields": "Inhoud wijzigen",
 	"comm_err_required": "Dit veld is verplicht.",
 	"comm_err_number": "Vul een getal in.",
 	"comm_err_min": "De waarde is te laag.",
@@ -1091,5 +1091,9 @@
 	"fill_action_choose": "{label} kiezen",
 	"fill_placeholder_edit": "{label}: klik om te schrijven",
 	"fill_description_areas": "Klik in het voorbeeld op een alinea met een potlood om die te bewerken. De overige tekst ligt vast.",
-	"fill_letter_details": "Briefgegevens"
+	"fill_letter_details": "Briefgegevens",
+	"fill_documents_count": "Documenten: {count}",
+	"fill_record_error": "De ontvanger kan niet worden geladen.",
+	"fill_tab_fields": "Velden",
+	"fill_tab_problem": "Vraagt aandacht"
 }

@@ -12,7 +12,7 @@
 		type ContentValues
 	} from '#lib/communications/content-values.js';
 	import { initialValues, type FieldError } from '#lib/communications/field-values.js';
-	import { FlowSteps } from '#lib/components/communications/index.js';
+	import { FlowSteps, RecordBrowser } from '#lib/components/communications/index.js';
 	import AreaFillPanel from '#lib/components/communications/area-fill-panel.svelte';
 	import DocumentPreview from '#lib/components/communications/document-preview.svelte';
 	import TextAreaList from '#lib/components/communications/text-area-list.svelte';
@@ -20,6 +20,7 @@
 	import UserInputFields from '#lib/components/data-models/user-input-fields.svelte';
 	import { PageHeader } from '#lib/components/page-header/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import { offeredOptions, parseAreas, type ContentArea } from '#lib/content/areas.js';
 	import { renderTemplate } from '#lib/content/render.js';
 	import { libraryResolver } from '#lib/content/snippet-library.js';
@@ -31,9 +32,9 @@
 	import type { PageProps } from './$types';
 
 	/**
-	 * Fill in fields: the data model's user input fields ("Letter details") and the template's
-	 * content areas, edited one at a time in a shared panel, next to a live read-only preview
-	 * (docs/interactive-content.md, section 5).
+	 * Content step: the data model's user input fields and the template's content areas (edited
+	 * one at a time in a shared panel) on line tabs, next to a live read-only preview with a
+	 * record browser (docs/interactive-content.md, section 5).
 	 */
 	let { data, form }: PageProps = $props();
 
@@ -48,6 +49,10 @@
 
 	const comm = $derived(data.communication);
 	const hasFields = $derived(data.definition.fields.some((f) => f.source === 'userinput'));
+	/** User input fields in groups: the group titles are the subheadings then. */
+	const hasGroups = $derived(
+		data.definition.fields.some((f) => f.source === 'userinput' && f.groupId !== null)
+	);
 	const p = $derived(data.progress);
 	const t = (text: Record<string, string> | undefined) =>
 		translate(text, locale, data.defaultLocale);
@@ -76,8 +81,17 @@
 		checkContentValues(areas, contentValues, resolver, showRequired)
 	);
 
+	// --------------------------------------------------------------------- tabs
+
+	type Tab = 'fields' | 'areas';
+	/** Tabs only when there is more than one section; hidden tabs stay in the form. */
+	const showTabs = $derived(hasFields && areas.length > 0);
+	// svelte-ignore state_referenced_locally
+	let tab = $state<Tab>(hasFields ? 'fields' : 'areas');
+
 	function select(key: string) {
 		selectedKey = key;
+		tab = 'areas';
 	}
 	function step(delta: number) {
 		const next = areas[selectedIndex + delta];
@@ -163,7 +177,45 @@
 
 	// ----------------------------------------------------------------- preview
 
-	const context = $derived({ ...values, ...(data.preview.recipient ?? {}) });
+	// Record browser: the preview shows one recipient at a time, fetched when the user steps to it.
+	let recordIndex = $state(0);
+	// svelte-ignore state_referenced_locally
+	let recipient = $state<Record<string, string> | null>(data.preview.recipient);
+	let recordError = $state(false);
+	// Not reactive on purpose: a cache of fetched records.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	const records = new Map<number, Record<string, string>>();
+	// svelte-ignore state_referenced_locally
+	if (data.preview.recipient) records.set(0, data.preview.recipient);
+	$effect(() => {
+		const n = recordIndex;
+		const cached = records.get(n);
+		if (cached) {
+			recipient = cached;
+			recordError = false;
+			return;
+		}
+		let stale = false;
+		fetch(`${communicationPaths.fields(comm.id)}/record?n=${n}`)
+			.then((r) =>
+				r.ok
+					? (r.json() as Promise<Record<string, string>>)
+					: Promise.reject(new Error(String(r.status)))
+			)
+			.then((record) => {
+				records.set(n, record);
+				if (!stale) {
+					recipient = record;
+					recordError = false;
+				}
+			})
+			.catch(() => {
+				if (!stale) recordError = true;
+			});
+		return () => (stale = true);
+	});
+
+	const context = $derived({ ...values, ...(recipient ?? {}) });
 	const rendered = $derived(
 		renderTemplate(data.preview.body, context, {
 			defaultLocale: data.defaultLocale,
@@ -192,6 +244,12 @@
 	const errors = $derived(
 		Object.fromEntries(Object.entries(form?.errors ?? {}).map(([k, e]) => [k, errorMessages[e]()]))
 	);
+	const fieldsProblem = $derived(Object.keys(errors).length > 0);
+	const areasProblem = $derived(rows.some((r) => r.status.tone === 'problem'));
+	// Field errors come back from the server: show the Fields tab then.
+	$effect(() => {
+		if (form?.errors && Object.keys(form.errors).length) tab = 'fields';
+	});
 
 	/** Continue checks every area first and opens the first one with a problem. */
 	function beforeContinue(): boolean {
@@ -199,7 +257,7 @@
 		const all = checkContentValues(areas, contentValues, resolver, true);
 		const first = areas.find((a) => all[areaValueKey(a)]);
 		if (first) {
-			selectedKey = areaValueKey(first);
+			select(areaValueKey(first));
 			return false;
 		}
 		return true;
@@ -247,9 +305,39 @@
 				};
 			}}
 		>
+			{#if showTabs}
+				<div class="border-b">
+					<Tabs.Root value={tab} onValueChange={(v) => (tab = v as Tab)}>
+						<Tabs.List variant="line" class="-mb-px">
+							<Tabs.Trigger value="fields">
+								{m.fill_tab_fields()}
+								{#if fieldsProblem}
+									<span class="size-2 rounded-full bg-red-500" aria-label={m.fill_tab_problem()}
+									></span>
+								{/if}
+							</Tabs.Trigger>
+							<Tabs.Trigger value="areas">
+								{m.fill_text_areas()}
+								<span class="text-muted-foreground">{areas.length}</span>
+								{#if areasProblem}
+									<span class="size-2 rounded-full bg-red-500" aria-label={m.fill_tab_problem()}
+									></span>
+								{/if}
+							</Tabs.Trigger>
+						</Tabs.List>
+					</Tabs.Root>
+				</div>
+			{/if}
+
 			{#if hasFields}
-				<fieldset class="grid gap-4 rounded-lg border p-4">
-					<legend class="px-1 text-sm font-medium">{m.fill_letter_details()}</legend>
+				<section
+					class="grid gap-2"
+					class:hidden={showTabs && tab !== 'fields'}
+					aria-label={m.fill_tab_fields()}
+				>
+					{#if !showTabs && !hasGroups}
+						<h2 class="text-sm font-medium">{m.fill_letter_details()}</h2>
+					{/if}
 					<UserInputFields
 						definition={data.definition}
 						{locale}
@@ -257,29 +345,32 @@
 						bind:values
 						{errors}
 						emptyText={m.comm_fields_none()}
+						plainGroups
 					/>
-				</fieldset>
+				</section>
 			{:else if !areas.length}
 				<p class="text-sm text-muted-foreground">{m.comm_fields_none()}</p>
 			{/if}
 
 			{#if areas.length}
-				<TextAreaList {rows} selected={selectedKey} onselect={select} />
-				<AreaFillPanel
-					area={selected}
-					index={selectedIndex}
-					count={areas.length}
-					value={selected ? contentValues[areaValueKey(selected)] : undefined}
-					standard={selected ? (standards.get(areaValueKey(selected)) ?? '') : ''}
-					offered={selected ? (offered.get(areaValueKey(selected)) ?? []) : []}
-					error={selected ? areaErrors[areaValueKey(selected)] : undefined}
-					fields={fieldOptions}
-					{locale}
-					defaultLocale={data.defaultLocale}
-					onchange={(v: AreaValue | undefined) => selected && setValue(areaValueKey(selected), v)}
-					onstep={step}
-					onstart={() => areas[0] && select(areaValueKey(areas[0]))}
-				/>
+				<div class="grid gap-6" class:hidden={showTabs && tab !== 'areas'}>
+					<TextAreaList {rows} selected={selectedKey} onselect={select} hideTitle={showTabs} />
+					<AreaFillPanel
+						area={selected}
+						index={selectedIndex}
+						count={areas.length}
+						value={selected ? contentValues[areaValueKey(selected)] : undefined}
+						standard={selected ? (standards.get(areaValueKey(selected)) ?? '') : ''}
+						offered={selected ? (offered.get(areaValueKey(selected)) ?? []) : []}
+						error={selected ? areaErrors[areaValueKey(selected)] : undefined}
+						fields={fieldOptions}
+						{locale}
+						defaultLocale={data.defaultLocale}
+						onchange={(v: AreaValue | undefined) => selected && setValue(areaValueKey(selected), v)}
+						onstep={step}
+						onstart={() => areas[0] && select(areaValueKey(areas[0]))}
+					/>
+				</div>
 				<input type="hidden" name="contentValues" value={JSON.stringify(contentValues)} />
 			{/if}
 
@@ -321,8 +412,20 @@
 				selected={selectedKey}
 				{describe}
 				onselect={select}
-				class="h-[78vh] w-full rounded-xl border bg-neutral-200"
+				class="h-[74vh] w-full rounded-xl border bg-neutral-200"
 			/>
+			{#if data.preview.recipientCount > 0}
+				<div class="flex flex-wrap items-center gap-3">
+					<RecordBrowser
+						bind:index={recordIndex}
+						total={data.preview.recipientCount}
+						countLabel={m.fill_documents_count({ count: data.preview.recipientCount })}
+					/>
+					{#if recordError}
+						<span role="alert" class="text-sm text-destructive">{m.fill_record_error()}</span>
+					{/if}
+				</div>
+			{/if}
 		</section>
 	</div>
 </div>
