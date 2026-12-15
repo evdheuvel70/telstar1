@@ -730,7 +730,7 @@
 	"comm_step_template": "Template",
 	"comm_step_data": "Data file",
 	"comm_step_mapping": "Map fields",
-	"comm_step_fields": "Fill in fields",
+	"comm_step_fields": "Content",
 	"comm_step_submit": "Submit",
 	"comm_rename": "Rename",
 	"comm_title_label": "Title",
@@ -800,8 +800,8 @@
 	"comm_fields_status_done": "All required fields are filled in.",
 	"comm_fields_status_open": "Not all required fields are filled in yet.",
 	"comm_fields_card": "Fields",
-	"comm_fill_fields": "Fill in fields",
-	"comm_edit_fields": "Edit fields",
+	"comm_fill_fields": "Add content",
+	"comm_edit_fields": "Edit content",
 	"comm_err_required": "This field is required.",
 	"comm_err_number": "Enter a number.",
 	"comm_err_min": "The value is too low.",
@@ -1091,5 +1091,9 @@
 	"fill_action_choose": "Choose {label}",
 	"fill_placeholder_edit": "{label}: click to write",
 	"fill_description_areas": "Click a paragraph with a pencil in the preview to edit it. Other text is fixed.",
-	"fill_letter_details": "Letter details"
+	"fill_letter_details": "Letter details",
+	"fill_documents_count": "Documents: {count}",
+	"fill_record_error": "The recipient could not be loaded.",
+	"fill_tab_fields": "Fields",
+	"fill_tab_problem": "Needs attention"
 }

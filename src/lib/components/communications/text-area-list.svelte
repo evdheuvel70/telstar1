@@ -10,8 +10,14 @@
 	import { cn } from '#lib/utils.js';
 	import type { AreaRow } from './fill-types.js';
 
-	type Props = { rows: AreaRow[]; selected: string | null; onselect: (key: string) => void };
-	let { rows, selected, onselect }: Props = $props();
+	type Props = {
+		rows: AreaRow[];
+		selected: string | null;
+		onselect: (key: string) => void;
+		/** The caller shows its own heading (e.g. a tab). */
+		hideTitle?: boolean;
+	};
+	let { rows, selected, onselect, hideTitle = false }: Props = $props();
 
 	const iconOf = (type: AreaRow['type']) =>
 		areaIcon(
@@ -22,7 +28,9 @@
 </script>
 
 <section class="grid gap-2" aria-labelledby="text-areas-title">
-	<h2 id="text-areas-title" class="text-sm font-medium">{m.fill_text_areas()}</h2>
+	<h2 id="text-areas-title" class={hideTitle ? 'sr-only' : 'text-sm font-medium'}>
+		{m.fill_text_areas()}
+	</h2>
 	<ul class="overflow-hidden rounded-lg border">
 		{#each rows as row (row.key)}
 			{@const Icon = iconOf(row.type)}
