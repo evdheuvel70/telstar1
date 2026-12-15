@@ -1,7 +1,5 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
-	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import { draftCrumbs } from '#lib/communications/crumbs.js';
 	import {
@@ -10,7 +8,7 @@
 		unmappedRequired,
 		type ColumnMapping
 	} from '#lib/communications/mapping.js';
-	import { FlowSteps } from '#lib/components/communications/index.js';
+	import { FlowSteps, RecordBrowser } from '#lib/components/communications/index.js';
 	import { PageHeader } from '#lib/components/page-header/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -77,7 +75,7 @@
 	<form
 		method="POST"
 		action="?/save"
-		class="grid max-w-6xl items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]"
+		class="grid max-w-6xl items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]"
 		use:enhance={() => {
 			saving = true;
 			return async ({ update }) => {
@@ -183,33 +181,11 @@
 				<p class="text-sm text-muted-foreground">{m.comm_mapping_preview_text()}</p>
 			</div>
 			{#if mappedFields.length && preview.length}
-				<div class="flex items-center justify-between gap-2">
-					<Button
-						type="button"
-						size="icon"
-						variant="ghost"
-						class="size-8"
-						aria-label={m.comm_mapping_preview_prev()}
-						disabled={previewIndex === 0}
-						onclick={() => (previewIndex -= 1)}
-					>
-						<ChevronLeft />
-					</Button>
-					<span class="text-sm text-muted-foreground" aria-live="polite">
-						{m.comm_mapping_preview_position({ n: previewIndex + 1, total: preview.length })}
-					</span>
-					<Button
-						type="button"
-						size="icon"
-						variant="ghost"
-						class="size-8"
-						aria-label={m.comm_mapping_preview_next()}
-						disabled={previewIndex >= preview.length - 1}
-						onclick={() => (previewIndex += 1)}
-					>
-						<ChevronRight />
-					</Button>
-				</div>
+				<RecordBrowser
+					bind:index={previewIndex}
+					total={preview.length}
+					countLabel={m.comm_mapping_preview_count({ count: preview.length })}
+				/>
 				<dl class="grid gap-2.5 text-sm">
 					{#each mappedFields as field (field.id)}
 						<div class="min-w-0">
