@@ -670,8 +670,63 @@ export function checkAreas(areas: ContentArea[], ctx: AreaCheckContext): AreaIss
 export type SnippetResolver = {
 	body: (id: string, version: number | null) => string | null;
 	/** Snippets in a folder, in display order, for choice areas with data-folder. */
-	inFolder: (folderId: string) => { id: string }[];
+	inFolder: (folderId: string) => { id: string; name?: string }[];
+	/** A snippet's name, the label of an option that has none of its own. */
+	name?: (id: string) => string | null;
 };
+
+/** An option the user can choose in a choice area: its own options, then the folder's snippets. */
+export type OfferedOption = {
+	/** Identifies the option in the user's selection: `optionId`, or the snippet for folder ones. */
+	key: string;
+	optionId: string | null;
+	itemId: string | null;
+	label: Translatable;
+	/** Snippet name, when the option has no label of its own. */
+	name: string;
+	html: string;
+	preselected: boolean;
+	/** Index into area.options; null for folder snippets. */
+	index: number | null;
+};
+
+export const selectionKey = (sel: { optionId?: string; itemId?: string }) =>
+	sel.optionId ? sel.optionId : sel.itemId ? `item:${sel.itemId}` : '';
+
+export function offeredOptions(area: ContentArea, snippets: SnippetResolver): OfferedOption[] {
+	const offered: OfferedOption[] = area.options.map((o, i) => ({
+		key: o.id || `#${i}`,
+		optionId: o.id || null,
+		itemId: o.snippetId,
+		label: o.label,
+		name: o.snippetId ? (snippets.name?.(o.snippetId) ?? '') : '',
+		html: o.snippetId ? (snippets.body(o.snippetId, o.version) ?? '') : o.html,
+		preselected: o.preselected,
+		index: i
+	}));
+	if (area.folderId) {
+		for (const s of snippets.inFolder(area.folderId)) {
+			if (offered.some((o) => o.itemId === s.id)) continue;
+			offered.push({
+				key: `item:${s.id}`,
+				optionId: null,
+				itemId: s.id,
+				label: {},
+				name: s.name ?? snippets.name?.(s.id) ?? '',
+				html: snippets.body(s.id, null) ?? '',
+				preselected: false,
+				index: null
+			});
+		}
+	}
+	return offered;
+}
+
+/** The options chosen when the user has not changed the area: the preselected ones. */
+export function defaultSelection(area: ContentArea, offered: OfferedOption[]): OfferedOption[] {
+	const pre = offered.filter((o) => o.preselected);
+	return area.mode === 'multiple' ? pre : pre.slice(0, 1);
+}
 
 /** Content the user chose or edited, keyed by area id (communications.content_values). */
 export type AreaValues = Record<
@@ -708,37 +763,19 @@ function fillAreas(
 			const optionEls = children(el)
 				.filter(isElement)
 				.filter((c) => hasAttr(c, 'data-option'));
-			type Offered = { id: string; itemId: string | null; tag: string; html: string; pre: boolean };
-			const offered: Offered[] = area.options.map((o, i) => ({
-				id: o.id,
-				itemId: o.snippetId,
-				tag: rewriteStartTag(html, optionEls[i], isManagedOptionAttr, []),
-				html: o.snippetId ? (snippets.body(o.snippetId, o.version) ?? '') : o.html,
-				pre: o.preselected
-			}));
-			if (area.folderId) {
-				for (const s of snippets.inFolder(area.folderId)) {
-					if (offered.some((o) => o.itemId === s.id)) continue;
-					offered.push({
-						id: '',
-						itemId: s.id,
-						tag: '<div>',
-						html: snippets.body(s.id, null) ?? '',
-						pre: false
-					});
-				}
-			}
+			const offered = offeredOptions(area, snippets);
+			const tagOf = (o: OfferedOption) =>
+				o.index === null
+					? '<div>'
+					: rewriteStartTag(html, optionEls[o.index], isManagedOptionAttr, []);
 			let chosen: { tag: string; html: string }[];
 			if (value && 'selected' in value) {
 				chosen = value.selected.flatMap((sel) => {
-					const o = offered.find((x) =>
-						sel.optionId ? x.id === sel.optionId : !!sel.itemId && x.itemId === sel.itemId
-					);
-					return o ? [{ tag: o.tag, html: area.editable && sel.html ? sel.html : o.html }] : [];
+					const o = offered.find((x) => x.key === selectionKey(sel));
+					return o ? [{ tag: tagOf(o), html: area.editable && sel.html ? sel.html : o.html }] : [];
 				});
 			} else {
-				chosen = offered.filter((o) => o.pre);
-				if (area.mode !== 'multiple') chosen = chosen.slice(0, 1);
+				chosen = defaultSelection(area, offered).map((o) => ({ tag: tagOf(o), html: o.html }));
 			}
 			content = chosen.map((c) => `${c.tag}${c.html}</div>`).join('\n');
 		} else {

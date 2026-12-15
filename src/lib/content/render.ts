@@ -21,6 +21,10 @@ export type RenderOptions = {
 	snippets?: SnippetResolver;
 	/** The user's choices and edits; without them areas render their standard content. */
 	values?: AreaValues;
+	/** Keep area ids and types on the area elements, for a clickable preview (expandAreas). */
+	preview?: boolean;
+	/** Area content fails on unknown fields (default). The live preview turns this off. */
+	strict?: boolean;
 };
 
 /**
@@ -37,11 +41,12 @@ export function renderTemplate(
 		// A separate environment, so helpers registered elsewhere never leak in.
 		const env = Handlebars.create();
 		const split = splitAreas(html, options.defaultLocale, options.snippets ?? noSnippets, {
-			values: options.values
+			values: options.values,
+			preview: options.preview
 		});
 		let out = env.compile(split.source)(context);
 		split.areas.forEach((area, i) => {
-			const compiled = env.compile(area, { strict: true })(context);
+			const compiled = env.compile(area, { strict: options.strict ?? true })(context);
 			out = out.replaceAll(split.marker(i), () => compiled);
 		});
 		return { ok: true, html: out };

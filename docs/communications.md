@@ -20,7 +20,9 @@ First steps of creating a communication (a batch: one template and content set, 
    preview in the data model editor. Save draft stores valid values and allows empty required
    fields; Continue needs everything valid. Values are stored typed in
    `communications.field_values` (numbers as numbers, checkboxes as booleans). Rich text is a
-   plain text area for now.
+   plain text area for now. When the template has content areas, the page also shows the Text
+   areas list, the shared area panel and a live preview; their values go into
+   `communications.content_values` (see `docs/interactive-content.md`, section 12).
 5. **Submit** (`/communications/drafts/[id]/submit`): a summary (template, recipients with a
    preview of the first rows, filled-in fields) and an optional note. Opens once every earlier step
    is complete; Continue on Fill in fields goes here. Submit for approval when the tenant has

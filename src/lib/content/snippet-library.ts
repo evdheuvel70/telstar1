@@ -35,6 +35,7 @@ export function libraryResolver(library: SnippetLibrary): SnippetResolver {
 			if (version === null || version === s.versionNo) return s.body;
 			return s.pinned[String(version)] ?? s.body;
 		},
+		name: (id) => byId.get(id)?.name ?? null,
 		inFolder: (folderId) =>
 			library.snippets
 				.filter((s) => s.folderId === folderId)
