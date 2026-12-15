@@ -1045,7 +1045,6 @@
 	"fill_count": "{count} characters",
 	"fill_preview": "Preview",
 	"fill_preview_error": "The preview could not be shown: {detail}",
-	"fill_recipient_first": "First recipient of {count}",
 	"fill_option_unnamed": "(no name)",
 	"fill_error_max_length": "The text is too long: at most {max} characters.",
 	"fill_error_max": "Choose at most {max}.",

@@ -1045,7 +1045,6 @@
 	"fill_count": "{count} tekens",
 	"fill_preview": "Voorbeeld",
 	"fill_preview_error": "Het voorbeeld kan niet worden getoond: {detail}",
-	"fill_recipient_first": "Eerste ontvanger van {count}",
 	"fill_option_unnamed": "(geen naam)",
 	"fill_error_max_length": "De tekst is te lang: maximaal {max} tekens.",
 	"fill_error_max": "Kies er maximaal {max}.",

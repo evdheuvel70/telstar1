@@ -306,15 +306,8 @@
 			</div>
 		</form>
 
-		<section class="grid gap-3 xl:sticky xl:top-4" aria-labelledby="preview-title">
-			<div class="flex items-center justify-between gap-3">
-				<h2 id="preview-title" class="font-medium">{m.fill_preview()}</h2>
-				{#if data.preview.recipient}
-					<span class="text-sm text-muted-foreground">
-						{m.fill_recipient_first({ count: data.preview.recipientCount })}
-					</span>
-				{/if}
-			</div>
+		<!-- No heading above the preview, so it gets the space (Erik). -->
+		<section class="grid gap-3 xl:sticky xl:top-4" aria-label={m.fill_preview()}>
 			{#if !rendered.ok}
 				<p
 					role="alert"
