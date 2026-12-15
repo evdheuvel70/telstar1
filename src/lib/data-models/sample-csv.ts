@@ -39,3 +39,28 @@ export function sampleCsv(def: DataModelDefinition, delimiter: ',' | ';' = ','):
 		'﻿' + rows.map((r) => r.map((v) => cell(v, delimiter)).join(delimiter)).join('\r\n') + '\r\n'
 	);
 }
+
+/** Delimiter from a `?delimiter=comma|semicolon` query value. */
+export const sampleCsvDelimiter = (param: string | null): ',' | ';' =>
+	param === 'semicolon' ? ';' : ',';
+
+/** A download response with the sample CSV, named `<name>-<suffix>-sample.csv`. */
+export function sampleCsvResponse(
+	def: DataModelDefinition,
+	name: string,
+	suffix: string,
+	delimiter: ',' | ';'
+): Response {
+	const slug =
+		name
+			.toLowerCase()
+			.replace(/[^a-z0-9]+/g, '-')
+			.replace(/^-|-$/g, '') || 'data-model';
+	return new Response(sampleCsv(def, delimiter), {
+		headers: {
+			'content-type': 'text/csv; charset=utf-8',
+			'content-disposition': `attachment; filename="${slug}-${suffix}-sample.csv"`,
+			'cache-control': 'no-store'
+		}
+	});
+}
