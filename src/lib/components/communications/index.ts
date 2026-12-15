@@ -9,3 +9,4 @@ export { default as HistoryList } from './history-list.svelte';
 export { default as CommunicationTable } from './communication-table.svelte';
 export { default as ListPagination } from './list-pagination.svelte';
 export { default as CommunicationListPage } from './communication-list-page.svelte';
+export { default as RecordBrowser } from './record-browser.svelte';
