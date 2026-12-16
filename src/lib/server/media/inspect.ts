@@ -1,4 +1,4 @@
-import type { MediaType } from '#lib/media/files.js';
+import type { MediaType, PdfMeta } from '#lib/media/files.js';
 
 /**
  * What an uploaded file really is, from its bytes (whatever its name or the browser claims),
@@ -94,4 +94,39 @@ function svgSize(bytes: Uint8Array) {
 		return { width: Math.round(box[2]), height: Math.round(box[3]) };
 	}
 	return {};
+}
+
+/** True when the bytes start like a PDF file. */
+export function looksLikePdf(bytes: Uint8Array): boolean {
+	return new TextDecoder().decode(bytes.subarray(0, 1024)).includes('%PDF-');
+}
+
+/**
+ * Page count and first page size (mm) of a PDF, or null when it can't be read: damaged,
+ * encrypted, or without pages. Encrypted PDFs are refused because they can't be used as page
+ * backgrounds.
+ */
+export async function inspectPdf(bytes: Uint8Array): Promise<PdfMeta | null> {
+	if (!looksLikePdf(bytes)) return null;
+	try {
+		const { PDFDocument, PDFName } = await import('pdf-lib');
+		const doc = await PDFDocument.load(bytes, { updateMetadata: false });
+		const pages = doc.getPageCount();
+		if (!pages) return null;
+		const page = doc.getPage(0);
+		const mm = (pt: number) => Math.round((pt / 72) * 25.4 * 10) / 10;
+		// The visible page (CropBox), and the finished page when the designer set a trim box.
+		const crop = page.getCropBox();
+		const meta: PdfMeta = { pages, widthMm: mm(crop.width), heightMm: mm(crop.height) };
+		if (page.node.get(PDFName.of('TrimBox'))) {
+			const trim = page.getTrimBox();
+			if (Math.abs(trim.width - crop.width) > 0.5 || Math.abs(trim.height - crop.height) > 0.5) {
+				meta.trimWidthMm = mm(trim.width);
+				meta.trimHeightMm = mm(trim.height);
+			}
+		}
+		return meta;
+	} catch {
+		return null;
+	}
 }

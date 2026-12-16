@@ -22,8 +22,10 @@
 	import {
 		formatDimensions,
 		formatFileSize,
+		isPdf,
 		mediaPaths,
-		mediaTypeLabel
+		mediaTypeLabel,
+		pdfMeta
 	} from '#lib/media/files.js';
 	import { mediaErrorMessage } from '#lib/media/messages.js';
 	import { findNavItem } from '#lib/navigation.js';
@@ -47,11 +49,27 @@
 
 	const fileUrl = $derived(mediaPaths.file(data.item.id, data.version.versionNo));
 	const dimensions = $derived(formatDimensions(data.version.meta));
+	const pdf = $derived(isPdf(data.version.mimeType));
+	const pdfInfo = $derived(pdf ? pdfMeta(data.version.meta) : null);
+	const mm = (n: number) => n.toLocaleString(getLocale(), { maximumFractionDigits: 1 });
 	const info = $derived(
 		[
 			[m.med_info_file_name(), data.version.fileName],
 			[m.med_info_type(), mediaTypeLabel(data.version.mimeType)],
 			dimensions ? [m.med_info_dimensions(), m.med_info_dimensions_value({ dimensions })] : null,
+			pdfInfo ? [m.med_info_pages(), String(pdfInfo.pages)] : null,
+			pdfInfo
+				? [
+						m.med_info_page_size(),
+						m.med_pdf_size({ width: mm(pdfInfo.widthMm), height: mm(pdfInfo.heightMm) })
+					]
+				: null,
+			pdfInfo?.trimWidthMm && pdfInfo.trimHeightMm
+				? [
+						m.med_info_trim_size(),
+						m.med_pdf_size({ width: mm(pdfInfo.trimWidthMm), height: mm(pdfInfo.trimHeightMm) })
+					]
+				: null,
 			[m.med_info_size(), formatFileSize(data.version.fileSize, getLocale())],
 			[m.med_info_version(), `v${data.version.versionNo}`],
 			[
@@ -151,19 +169,40 @@
 	</PageHeader>
 
 	<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-		<Card.Root class="py-0">
-			<!-- Checkerboard so transparent areas of logos are visible. -->
-			<div
-				class="flex min-h-80 items-center justify-center rounded-xl bg-[length:20px_20px] bg-[position:0_0,10px_10px] p-8"
-				style="background-image: linear-gradient(45deg, var(--muted) 25%, transparent 25%, transparent 75%, var(--muted) 75%), linear-gradient(45deg, var(--muted) 25%, transparent 25%, transparent 75%, var(--muted) 75%);"
-			>
-				<img
-					src={fileUrl}
-					alt={m.med_preview_alt({ name: data.item.name })}
-					class="max-h-[60vh] max-w-full object-contain"
-				/>
+		{#if pdf}
+			<div class="grid gap-2">
+				<Card.Root class="overflow-hidden py-0">
+					<!-- The browser's own PDF viewer. -->
+					<iframe
+						src={fileUrl}
+						title={m.med_preview_alt({ name: data.item.name })}
+						class="h-[70vh] w-full"
+					></iframe>
+				</Card.Root>
+				{#if pdfInfo?.trimWidthMm}
+					<p class="text-xs text-muted-foreground">{m.med_pdf_trim_note()}</p>
+				{/if}
+				<p class="text-xs text-muted-foreground">
+					{m.med_pdf_background_hint({
+						example: `--page-background: media("${data.item.name}");`
+					})}
+				</p>
 			</div>
-		</Card.Root>
+		{:else}
+			<Card.Root class="py-0">
+				<!-- Checkerboard so transparent areas of logos are visible. -->
+				<div
+					class="flex min-h-80 items-center justify-center rounded-xl bg-[length:20px_20px] bg-[position:0_0,10px_10px] p-8"
+					style="background-image: linear-gradient(45deg, var(--muted) 25%, transparent 25%, transparent 75%, var(--muted) 75%), linear-gradient(45deg, var(--muted) 25%, transparent 25%, transparent 75%, var(--muted) 75%);"
+				>
+					<img
+						src={fileUrl}
+						alt={m.med_preview_alt({ name: data.item.name })}
+						class="max-h-[60vh] max-w-full object-contain"
+					/>
+				</div>
+			</Card.Root>
+		{/if}
 
 		<Card.Root class="gap-0 py-0">
 			<Card.Header class="border-b px-4 py-3 [.border-b]:pb-3">

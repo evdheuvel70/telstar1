@@ -22,6 +22,8 @@
 		badge?: string;
 		/** Image shown instead of the item icon, e.g. a media file. */
 		thumbnail?: string;
+		/** Icon for this item instead of the list's item icon, e.g. for a PDF in the media list. */
+		icon?: Component;
 	};
 </script>
 
@@ -123,6 +125,8 @@
 										class="max-h-full max-w-full object-contain"
 									/>
 								</span>
+							{:else if item.icon}
+								<item.icon class="size-5 shrink-0 text-muted-foreground" />
 							{:else}
 								<ItemIcon class="size-5 shrink-0 text-muted-foreground" />
 							{/if}

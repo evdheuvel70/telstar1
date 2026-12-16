@@ -1,12 +1,12 @@
 import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database, Json } from '#lib/database.types.js';
-import { MEDIA_MAX_BYTES, MEDIA_TYPES, mediaPaths } from '#lib/media/files.js';
+import { MEDIA_MAX_BYTES, MEDIA_TYPES, mediaPaths, type MediaType } from '#lib/media/files.js';
 import { requireTenantPrivilege } from '#lib/server/context.js';
 import { userNames } from '#lib/server/data-models/load.js';
 import { createFolder, deleteFolder, moveFolder, renameFolder } from '#lib/server/folders.js';
 import { summaryForSave } from '#lib/server/versioning.js';
-import { inspectImage } from './inspect.js';
+import { inspectImage, inspectPdf, looksLikePdf } from './inspect.js';
 
 /**
  * Server side of the media library pages: the folder overview with upload, and the page of
@@ -81,7 +81,7 @@ type StoredFile = {
 	mimeType: string;
 	size: number;
 	checksum: string;
-	meta: { width?: number; height?: number };
+	meta: Record<string, number>;
 };
 
 /**
@@ -100,7 +100,18 @@ async function storeFile(
 	if (file.size > MEDIA_MAX_BYTES) return { error: 'file_too_large' };
 
 	const bytes = new Uint8Array(await file.arrayBuffer());
-	const inspected = inspectImage(bytes);
+	let inspected: { type: MediaType; width?: number; height?: number } | null;
+	let meta: Record<string, number> = {};
+	if (looksLikePdf(bytes)) {
+		const pdf = await inspectPdf(bytes);
+		inspected = pdf ? { type: 'application/pdf' } : null;
+		if (pdf) meta = pdf;
+	} else {
+		inspected = inspectImage(bytes);
+		if (inspected?.width && inspected.height) {
+			meta = { width: inspected.width, height: inspected.height };
+		}
+	}
 	if (!inspected) return { error: 'file_type' };
 
 	const digest = await crypto.subtle.digest('SHA-256', bytes);
@@ -114,8 +125,6 @@ async function storeFile(
 	});
 	if (err) return { error: 'unexpected', detail: err.message };
 
-	const meta =
-		inspected.width && inspected.height ? { width: inspected.width, height: inspected.height } : {};
 	return {
 		path,
 		fileName: (file.name || 'file').slice(0, 255),
@@ -382,7 +391,11 @@ export async function fileResponse(e: LoadEvent): Promise<Response> {
 			'Content-Type': version.mime_type,
 			'Content-Length': String(version.file_size),
 			'Content-Disposition': `${download ? 'attachment' : 'inline'}; filename*=UTF-8''${fileName}`,
-			'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+			// Chromium's PDF viewer refuses sandboxed documents, so PDFs are served without it.
+			'Content-Security-Policy':
+				version.mime_type === 'application/pdf'
+					? "frame-ancestors 'self'"
+					: "default-src 'none'; style-src 'unsafe-inline'; sandbox",
 			'X-Content-Type-Options': 'nosniff',
 			// A numbered version never changes; the latest can.
 			'Cache-Control': v ? 'private, max-age=31536000, immutable' : 'private, no-cache',

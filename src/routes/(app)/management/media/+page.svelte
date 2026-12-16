@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import FileText from '@lucide/svelte/icons/file-text';
 	import FolderPlus from '@lucide/svelte/icons/folder-plus';
 	import Upload from '@lucide/svelte/icons/upload';
 	import { sectionCrumbs } from '#lib/breadcrumbs.js';
@@ -23,11 +24,12 @@
 	import {
 		formatDimensions,
 		formatFileSize,
+		isPdf,
 		mediaPaths,
 		mediaTypeLabel,
 		nameFromFileName
 	} from '#lib/media/files.js';
-	import { mediaErrorMessage } from '#lib/media/messages.js';
+	import { formatPdfPages, mediaErrorMessage } from '#lib/media/messages.js';
 	import { findNavItem } from '#lib/navigation.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
@@ -94,10 +96,11 @@
 			)
 			.sort((a, b) => a.name.localeCompare(b.name))
 			.map((i) => {
-				// "PNG · 1200 × 400 · 45 KB"
+				// "PNG · 1200 × 400 · 45 KB", "PDF · 2 pages · 210 × 297 mm · 45 KB"
+				const pdf = isPdf(i.mimeType);
 				const file = [
 					mediaTypeLabel(i.mimeType),
-					formatDimensions(i.meta),
+					pdf ? formatPdfPages(i.meta) : formatDimensions(i.meta),
 					formatFileSize(i.fileSize, getLocale())
 				]
 					.filter(Boolean)
@@ -107,7 +110,8 @@
 					name: i.name,
 					href: mediaPaths.detail(i.id),
 					badge: i.versionNo ? `v${i.versionNo}` : undefined,
-					thumbnail: i.versionNo ? mediaPaths.file(i.id, i.versionNo) : undefined,
+					thumbnail: i.versionNo && !pdf ? mediaPaths.file(i.id, i.versionNo) : undefined,
+					icon: pdf ? FileText : undefined,
 					subtitle: [searching ? folderName(i.folderId) : '', i.description, file]
 						.filter(Boolean)
 						.join(' · '),
