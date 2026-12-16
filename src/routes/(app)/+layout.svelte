@@ -5,6 +5,7 @@
 	import { Separator } from '#lib/components/ui/separator/index.js';
 	import { Toaster } from '#lib/components/ui/toast/index.js';
 	import { VersionCommentDialog } from '#lib/components/versioning/index.js';
+	import { HelpButton } from '#lib/components/help/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { LayoutProps } from './$types';
 
@@ -26,6 +27,9 @@
 				<span class="text-sm text-muted-foreground">
 					{data.currentTenant?.name ?? m.app_name()}
 				</span>
+				<div class="ml-auto">
+					<HelpButton />
+				</div>
 			</header>
 			<div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
 				{#if !data.currentTenant && !data.profile.is_super_admin}
