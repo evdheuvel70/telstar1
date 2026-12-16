@@ -46,18 +46,32 @@ export function formatFileSize(bytes: number, locale: string): string {
 export const isPdf = (mime: string) => mime === 'application/pdf';
 
 /**
- * What is known about a PDF from its file: page count and the size of its first page in mm,
- * stored in file_versions.meta.
+ * What is known about a PDF from its file: page count and the size of its first page in mm, and
+ * the size of its trim box (the finished page, without bleed and crop marks) when it has one.
+ * Stored in file_versions.meta.
  */
-export type PdfMeta = { pages: number; widthMm: number; heightMm: number };
+export type PdfMeta = {
+	pages: number;
+	widthMm: number;
+	heightMm: number;
+	trimWidthMm?: number;
+	trimHeightMm?: number;
+};
 
 export function pdfMeta(meta: unknown): PdfMeta | null {
 	const m = meta as Partial<PdfMeta> | null;
-	return typeof m?.pages === 'number' &&
-		typeof m.widthMm === 'number' &&
-		typeof m.heightMm === 'number'
-		? { pages: m.pages, widthMm: m.widthMm, heightMm: m.heightMm }
-		: null;
+	if (
+		typeof m?.pages !== 'number' ||
+		typeof m.widthMm !== 'number' ||
+		typeof m.heightMm !== 'number'
+	) {
+		return null;
+	}
+	const trim =
+		typeof m.trimWidthMm === 'number' && typeof m.trimHeightMm === 'number'
+			? { trimWidthMm: m.trimWidthMm, trimHeightMm: m.trimHeightMm }
+			: {};
+	return { pages: m.pages, widthMm: m.widthMm, heightMm: m.heightMm, ...trim };
 }
 
 /** "1200 × 400" when the dimensions are known. */

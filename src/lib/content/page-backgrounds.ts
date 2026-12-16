@@ -1,5 +1,5 @@
 /**
- * Page backgrounds (stationery) for PDF output, set in a template's CSS:
+ * Page backgrounds (virtual stationery) for PDF output, set in a template's CSS:
  *
  *     @page        { --page-background: media("Acme continuation paper"); }
  *     @page :first { --page-background: media("Acme letterhead"); }
@@ -9,14 +9,26 @@
  * The name is a PDF in the media library (names are unique per tenant); the optional number is
  * the page of that PDF to use (default 1). Chromium can't paint a PDF as a CSS background, so
  * the renderer reads these rules itself and has Gotenberg lay the PDF pages behind the printed
- * pages (see docs/page-backgrounds.md). Chromium ignores the custom property.
+ * pages (see docs/page-backgrounds.md). Chromium ignores the custom properties.
  *
- * Like CSS, the most specific rule wins (:first over :left / :right over plain @page) and among
- * equal rules the last one. Page 1 is a right page. Named pages (`@page cover`) and :blank are
- * not supported and are ignored.
+ * Designer PDFs (InDesign, Illustrator) often have bleed and crop marks around the finished
+ * page. The background is cut to the PDF's trim box when it has one, and placed at actual size.
+ * Two more properties adjust that:
+ *
+ *     --page-background-trim: 3mm;    cut this off each side instead (1 to 4 values, like margin)
+ *     --page-background-size: fit;    scale to fit the page (default auto: actual size)
+ *     --page-background-position: top left;   where a background that doesn't fill the page
+ *                                             goes (default center)
+ *
+ * Like CSS, the most specific rule wins (:first over :left / :right over plain @page), per
+ * property, and among equal rules the last one. Page 1 is a right page. Named pages
+ * (`@page cover`) and :blank are not supported and are ignored.
  */
 
 export const PAGE_BACKGROUND_PROPERTY = '--page-background';
+export const PAGE_BACKGROUND_TRIM_PROPERTY = '--page-background-trim';
+export const PAGE_BACKGROUND_SIZE_PROPERTY = '--page-background-size';
+export const PAGE_BACKGROUND_POSITION_PROPERTY = '--page-background-position';
 
 /** One background: a page of a media library PDF. */
 export type BackgroundRef = { name: string; page: number };
@@ -25,10 +37,30 @@ export type BackgroundValue = BackgroundRef | 'none';
 
 export type PageSelector = 'all' | 'first' | 'left' | 'right';
 
-export type BackgroundRules = Partial<Record<PageSelector, BackgroundValue>>;
+/** Millimetres to cut off each side: top, right, bottom, left. */
+export type BackgroundTrim = [number, number, number, number];
+/** auto: actual size, centred; fit: scaled to fit the page (keeping proportions), centred. */
+export type BackgroundSize = 'auto' | 'fit';
+
+/**
+ * Where the background goes on the page, in pdfcpu's anchors (top left, top centre, ..., bottom
+ * right); only matters when it doesn't fill the page.
+ */
+export type BackgroundPosition = 'tl' | 'tc' | 'tr' | 'l' | 'c' | 'r' | 'bl' | 'bc' | 'br';
+
+/** What one @page rule sets; a property it doesn't set is left out. */
+export type BackgroundRule = {
+	background?: BackgroundValue;
+	position?: BackgroundPosition;
+	/** null: `auto`, use the PDF's trim box (the default). */
+	trim?: BackgroundTrim | null;
+	size?: BackgroundSize;
+};
+
+export type BackgroundRules = Partial<Record<PageSelector, BackgroundRule>>;
 
 /** A value that could not be read, for warnings in the editor. */
-export type BackgroundIssue = { selector: PageSelector; value: string };
+export type BackgroundIssue = { selector: PageSelector; property: string; value: string };
 
 /** Strips comments, keeping string contents intact enough for our purposes. */
 const stripComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -88,7 +120,60 @@ export function parseBackgroundValue(raw: string): BackgroundValue | null {
 	return name && page >= 1 ? { name, page } : null;
 }
 
-/** The --page-background values in the CSS, per page selector, and values that can't be read. */
+const toMm: Record<string, number> = { mm: 1, cm: 10, q: 0.25, in: 25.4, pt: 25.4 / 72 };
+
+/** `auto`, or 1 to 4 lengths (mm, cm, in, pt) like margin; null when it's neither. */
+export function parseTrimValue(raw: string): BackgroundTrim | 'auto' | null {
+	const value = raw
+		.replace(/!important\s*$/i, '')
+		.trim()
+		.toLowerCase();
+	if (value === 'auto') return 'auto';
+	const parts = value.split(/\s+/).map((v) => {
+		if (v === '0') return 0;
+		const match = /^(\d*\.?\d+)(mm|cm|q|in|pt)$/.exec(v);
+		return match ? Number(match[1]) * toMm[match[2]] : null;
+	});
+	if (parts.length < 1 || parts.length > 4 || parts.some((n) => n === null)) return null;
+	const [t, r = t, b = t, l = r] = parts as number[];
+	return [t, r, b, l];
+}
+
+/** `auto` or `fit`; null for anything else. */
+export function parseSizeValue(raw: string): BackgroundSize | null {
+	const value = raw
+		.replace(/!important\s*$/i, '')
+		.trim()
+		.toLowerCase();
+	return value === 'auto' || value === 'fit' ? value : null;
+}
+
+/**
+ * One or two of top, bottom, left, right and center, in any order, like background-position;
+ * null for anything else.
+ */
+export function parsePositionValue(raw: string): BackgroundPosition | null {
+	const words = raw
+		.replace(/!important\s*$/i, '')
+		.trim()
+		.toLowerCase()
+		.split(/\s+/);
+	if (words.length < 1 || words.length > 2) return null;
+	let v: 't' | 'b' | '' | null = null;
+	let h: 'l' | 'r' | '' | null = null;
+	for (const w of words) {
+		if ((w === 'top' || w === 'bottom') && v === null) v = w === 'top' ? 't' : 'b';
+		else if ((w === 'left' || w === 'right') && h === null) h = w === 'left' ? 'l' : 'r';
+		else if (w !== 'center') return null;
+	}
+	// "center" fills whichever axis is still open.
+	const pos = `${v ?? ''}${h ?? ''}`;
+	if (!pos) return 'c';
+	if (pos.length === 2) return pos as BackgroundPosition;
+	return v ? `${v}c` : h;
+}
+
+/** The page background properties in the CSS, per page selector, and values that can't be read. */
 export function pageBackgroundsFromCss(css: string): {
 	rules: BackgroundRules;
 	issues: BackgroundIssue[];
@@ -100,20 +185,64 @@ export function pageBackgroundsFromCss(css: string): {
 		if (!selector) continue; // Named pages, :blank, combinations.
 		for (const decl of rule.body.split(';')) {
 			const colon = decl.indexOf(':');
-			if (colon < 0 || decl.slice(0, colon).trim() !== PAGE_BACKGROUND_PROPERTY) continue;
+			if (colon < 0) continue;
+			const property = decl.slice(0, colon).trim();
 			const raw = decl.slice(colon + 1).trim();
-			const value = parseBackgroundValue(raw);
-			if (value) rules[selector] = value;
-			else issues.push({ selector, value: raw });
+			const set = (rules[selector] ??= {});
+			if (property === PAGE_BACKGROUND_PROPERTY) {
+				const value = parseBackgroundValue(raw);
+				if (value) set.background = value;
+				else issues.push({ selector, property, value: raw });
+			} else if (property === PAGE_BACKGROUND_TRIM_PROPERTY) {
+				const value = parseTrimValue(raw);
+				if (value) set.trim = value === 'auto' ? null : value;
+				else issues.push({ selector, property, value: raw });
+			} else if (property === PAGE_BACKGROUND_POSITION_PROPERTY) {
+				const value = parsePositionValue(raw);
+				if (value) set.position = value;
+				else issues.push({ selector, property, value: raw });
+			} else if (property === PAGE_BACKGROUND_SIZE_PROPERTY) {
+				const value = parseSizeValue(raw);
+				if (value) set.size = value;
+				else issues.push({ selector, property, value: raw });
+			}
 		}
 	}
 	return { rules, issues };
 }
 
+/** One page's background with its settings, after the cascade; null when it has none. */
+export type ResolvedBackground = {
+	ref: BackgroundRef;
+	trim: BackgroundTrim | null;
+	size: BackgroundSize;
+	position: BackgroundPosition;
+};
+
+/** The cascade for one kind of page: `order` is most specific first. */
+function resolve(rules: BackgroundRules, order: PageSelector[]): ResolvedBackground | null {
+	const pick = <K extends keyof BackgroundRule>(key: K): BackgroundRule[K] | undefined => {
+		for (const selector of order) {
+			const rule = rules[selector];
+			if (rule && key in rule) return rule[key];
+		}
+		return undefined;
+	};
+	const background = pick('background');
+	if (!background || background === 'none') return null;
+	return {
+		ref: background,
+		trim: pick('trim') ?? null,
+		size: pick('size') ?? 'auto',
+		position: pick('position') ?? 'c'
+	};
+}
+
 /** The media names the rules refer to, once each. */
 export function backgroundNames(rules: BackgroundRules): string[] {
 	const names = new Map<string, string>();
-	for (const v of Object.values(rules)) {
+	for (const rule of Object.values(rules)) {
+		const v = rule?.background;
 		if (v && v !== 'none') names.set(v.name.toLowerCase(), v.name);
 	}
 	return [...names.values()];
@@ -121,17 +250,17 @@ export function backgroundNames(rules: BackgroundRules): string[] {
 
 /**
  * Which backgrounds go on which pages, as page selections that don't overlap (in pdfcpu's
- * syntax, which Gotenberg passes on): "1", "even", "odd,!1", or "" for all pages. The page
- * count isn't known before printing, so the selections are written to fit any count.
+ * syntax, which Gotenberg passes on): "1", "2-", "even", "odd", "odd,!1", or "" for all pages.
+ * The page count isn't known before printing, so the selections are written to fit any count.
  */
-export function backgroundPlan(rules: BackgroundRules): { ref: BackgroundRef; pages: string }[] {
-	const first = rules.first ?? rules.right ?? rules.all;
-	const even = rules.left ?? rules.all;
-	const oddRest = rules.right ?? rules.all;
+export function backgroundPlan(rules: BackgroundRules): (ResolvedBackground & { pages: string })[] {
+	const first = resolve(rules, ['first', 'right', 'all']);
+	const even = resolve(rules, ['left', 'all']);
+	const oddRest = resolve(rules, ['right', 'all']);
 
-	const key = (v: BackgroundValue | undefined) =>
-		!v || v === 'none' ? '' : `${v.name.toLowerCase()}\u0000${v.page}`;
-	const groups: { value: BackgroundValue | undefined; pages: string }[] = [];
+	const key = (v: ResolvedBackground | null) =>
+		v ? JSON.stringify([v.ref.name.toLowerCase(), v.ref.page, v.trim, v.size, v.position]) : '';
+	const groups: { value: ResolvedBackground | null; pages: string }[] = [];
 	if (key(first) === key(even) && key(even) === key(oddRest)) {
 		groups.push({ value: first, pages: '' });
 	} else if (key(even) === key(oddRest)) {
@@ -145,9 +274,7 @@ export function backgroundPlan(rules: BackgroundRules): { ref: BackgroundRef; pa
 			{ value: oddRest, pages: 'odd,!1' }
 		);
 	}
-	return groups.flatMap((g) =>
-		g.value && g.value !== 'none' ? [{ ref: g.value, pages: g.pages }] : []
-	);
+	return groups.flatMap((g) => (g.value ? [{ ...g.value, pages: g.pages }] : []));
 }
 
 /** The CSS of all style elements in an HTML document, in order. */
@@ -157,29 +284,79 @@ export function cssFromHtml(html: string): string {
 
 /** Something wrong with the page backgrounds in a template's CSS, shown on the Styles tab. */
 export type BackgroundWarning =
-	| { code: 'syntax'; value: string }
+	| { code: 'syntax'; property: string; value: string }
 	| { code: 'not_found'; name: string }
-	| { code: 'page'; name: string; page: number; pages: number };
+	| { code: 'page'; name: string; page: number; pages: number }
+	| { code: 'size'; name: string; size: string; pageSize: string };
 
-/** Checks the backgrounds in the CSS against the media library's PDFs. */
+/** What the editor knows about a media PDF (sizes are of its first page, in mm). */
+export type MediaPdfInfo = {
+	name: string;
+	pages: number | null;
+	widthMm: number | null;
+	heightMm: number | null;
+	trimWidthMm: number | null;
+	trimHeightMm: number | null;
+};
+
+const mmText = (w: number, h: number) =>
+	`${Math.round(w * 10) / 10} × ${Math.round(h * 10) / 10} mm`;
+
+/**
+ * Checks the backgrounds in the CSS against the media library's PDFs. With `page` (the page
+ * size in mm from the CSS) it also warns when a background at actual size doesn't match it.
+ */
 export function checkPageBackgrounds(
 	css: string,
-	pdfs: { name: string; pages: number | null }[]
+	pdfs: MediaPdfInfo[],
+	page?: { width: number; height: number }
 ): BackgroundWarning[] {
 	const { rules, issues } = pageBackgroundsFromCss(css);
 	const byName = new Map(pdfs.map((p) => [p.name.toLowerCase(), p]));
-	const warnings: BackgroundWarning[] = issues.map((i) => ({ code: 'syntax', value: i.value }));
+	const warnings: BackgroundWarning[] = issues.map((i) => ({
+		code: 'syntax',
+		property: i.property,
+		value: i.value
+	}));
 	const seen = new Set<string>();
-	for (const v of Object.values(rules)) {
-		if (!v || v === 'none') continue;
-		const key = `${v.name.toLowerCase()}\u0000${v.page}`;
+	for (const bg of backgroundPlan(rules)) {
+		const key = JSON.stringify([bg.ref.name.toLowerCase(), bg.ref.page, bg.trim, bg.size]);
 		if (seen.has(key)) continue;
 		seen.add(key);
-		const pdf = byName.get(v.name.toLowerCase());
-		if (!pdf) warnings.push({ code: 'not_found', name: v.name });
-		else if (pdf.pages !== null && v.page > pdf.pages) {
-			warnings.push({ code: 'page', name: pdf.name, page: v.page, pages: pdf.pages });
+		const pdf = byName.get(bg.ref.name.toLowerCase());
+		if (!pdf) {
+			warnings.push({ code: 'not_found', name: bg.ref.name });
+			continue;
+		}
+		if (pdf.pages !== null && bg.ref.page > pdf.pages) {
+			warnings.push({ code: 'page', name: pdf.name, page: bg.ref.page, pages: pdf.pages });
+			continue;
+		}
+		// Sizes are known for the first page only.
+		if (!page || bg.size !== 'auto' || bg.ref.page !== 1) continue;
+		const size = trimmedSize(pdf, bg.trim);
+		if (
+			size &&
+			(Math.abs(size.width - page.width) > 1 || Math.abs(size.height - page.height) > 1)
+		) {
+			warnings.push({
+				code: 'size',
+				name: pdf.name,
+				size: mmText(size.width, size.height),
+				pageSize: mmText(page.width, page.height)
+			});
 		}
 	}
 	return warnings;
+}
+
+/** The size a background has after trimming, in mm, when the PDF's sizes are known. */
+function trimmedSize(pdf: MediaPdfInfo, trim: BackgroundTrim | null) {
+	if (trim) {
+		if (pdf.widthMm === null || pdf.heightMm === null) return null;
+		return { width: pdf.widthMm - trim[1] - trim[3], height: pdf.heightMm - trim[0] - trim[2] };
+	}
+	const width = pdf.trimWidthMm ?? pdf.widthMm;
+	const height = pdf.trimHeightMm ?? pdf.heightMm;
+	return width === null || height === null ? null : { width, height };
 }

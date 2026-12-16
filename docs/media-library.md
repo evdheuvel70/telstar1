@@ -8,8 +8,8 @@ in PDF output (see [page-backgrounds.md](page-backgrounds.md)).
 
 - `file_items` (name, description, folder) and `file_versions` (one row per
   uploaded file: path, file name, type, size, SHA-256 checksum, `meta` with
-  width/height for images, or `pages`, `widthMm`, `heightMm` (first page) for
-  PDFs). Kind `media` now; `attachment` is reserved for the
+  width/height for images, or `pages`, `widthMm`, `heightMm` (first page, visible area) and, when
+  it has a trim box, `trimWidthMm`, `trimHeightMm` for PDFs). Kind `media` now; `attachment` is reserved for the
   Attachments section, which will use the same tables.
 - Files live in the private storage bucket `media` as
   `<tenant id>/<random id>.<ext>`. A replaced file is a new object and a new

@@ -1110,7 +1110,7 @@
 	"med_info_pages": "Pagina's",
 	"med_info_page_size": "Paginaformaat",
 	"med_pdf_background_hint": "Gebruik deze PDF als pagina-achtergrond in PDF-uitvoer met {example} in een @page-regel van een sjabloon.",
-	"tpl_styles_background_hint": "Pagina-achtergronden voor PDF-uitvoer: zet een PDF uit de mediabibliotheek achter de pagina's met {example} in een @page-regel. Gebruik @page :first voor de eerste pagina, :left en :right voor even en oneven pagina's, media(\"Naam\", 2) voor een andere pagina van de PDF en none voor geen achtergrond. De PDF toont ze; de Ontwerp-voorbeeldweergave niet.",
+	"tpl_styles_background_hint": "Pagina-achtergronden (virtueel briefpapier) voor PDF-uitvoer: zet een PDF uit de mediabibliotheek achter de pagina's met {example} in een @page-regel. Gebruik @page :first voor de eerste pagina, :left en :right voor even en oneven pagina's, media(\"Naam\", 2) voor een andere pagina van de PDF en none voor geen achtergrond. PDF downloaden toont ze; de Ontwerp-voorbeeldweergave niet.",
 	"tpl_bg_issues_title": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],
@@ -1122,7 +1122,7 @@
 		}
 	],
 	"tpl_bg_issues_tab": "Problemen met de pagina-achtergronden",
-	"tpl_bg_issue_syntax": "\"{value}\" is geen pagina-achtergrond. Gebruik media(\"Naam\"), media(\"Naam\", 2) of none.",
+	"tpl_bg_issue_syntax": "{property}: \"{value}\" is niet leesbaar. Zie de uitleg over pagina-achtergronden hieronder.",
 	"tpl_bg_issue_not_found": "Er staat geen PDF met de naam \"{name}\" in de mediabibliotheek.",
 	"tpl_bg_issue_not_pdf": "\"{name}\" in de mediabibliotheek is geen PDF. Pagina-achtergronden moeten PDF-bestanden zijn.",
 	"tpl_bg_issue_page": [
@@ -1139,5 +1139,9 @@
 				"countPlural=other": "\"{name}\" heeft maar {count} pagina's, dus geen pagina {page}."
 			}
 		}
-	]
+	],
+	"tpl_bg_issue_size": "\"{name}\" is {size} na bijsnijden, maar de pagina is {pageSize}. Gebruik het juiste briefpapier, of --page-background-size: fit om het te schalen.",
+	"tpl_styles_background_options_hint": "De achtergrond wordt bijgesneden tot de trim box van de PDF, zodat afloop en snijtekens wegvallen, en op ware grootte geplaatst. Voor een PDF zonder trim box snijd je de afloop af met --page-background-trim: 3mm (1 tot 4 waarden, zoals margin). --page-background-size: fit schaalt naar de pagina; --page-background-position: top left (of center, bottom right, ...) plaatst een achtergrond die de pagina niet vult.",
+	"med_info_trim_size": "Eindformaat",
+	"med_pdf_trim_note": "Afloop en snijtekens buiten het eindformaat worden afgesneden als deze PDF een pagina-achtergrond is."
 }

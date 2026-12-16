@@ -44,6 +44,7 @@
 	import {
 		combineCss,
 		outputDocument,
+		pageFromCss,
 		previewDocument,
 		type TemplateMeta
 	} from '#lib/content/template-meta.js';
@@ -56,7 +57,11 @@
 		type SampleIssue
 	} from '#lib/content/sample-data.js';
 	import { contentErrorMessage } from '#lib/content/messages.js';
-	import { checkPageBackgrounds, type BackgroundWarning } from '#lib/content/page-backgrounds.js';
+	import {
+		checkPageBackgrounds,
+		type BackgroundWarning,
+		type MediaPdfInfo
+	} from '#lib/content/page-backgrounds.js';
 	import { fieldTypeLabel, formatDateTime } from '#lib/data-models/messages.js';
 	import { recipientContext, renderTemplate } from '#lib/content/render.js';
 	import { checkAreas, expandAreas, parseAreas, PREVIEW_AREA_CSS } from '#lib/content/areas.js';
@@ -89,7 +94,7 @@
 				/** Snippets and snippet folders for the content areas. */
 				snippets: SnippetLibrary;
 				/** Media library PDFs, for checking page backgrounds (--page-background). */
-				mediaPdfs: { name: string; pages: number | null }[];
+				mediaPdfs: MediaPdfInfo[];
 				/** Tenant default language: the language of data-label in content areas. */
 				defaultLocale: string;
 			} | null;
@@ -211,17 +216,24 @@
 					: m.tpl_sample_error_too_large()
 	);
 	/** Page backgrounds in the template styles that can't be used (see page-backgrounds.ts). */
-	const backgroundWarnings = $derived(
-		meta && data.template ? checkPageBackgrounds(meta.css, data.template.mediaPdfs) : []
-	);
+	const backgroundWarnings = $derived.by(() => {
+		if (!meta || !data.template) return [];
+		// The size check needs the page size; only when these styles set it (it may come from
+		// the linked stylesheet otherwise, which is only loaded for the preview).
+		const setsSize = /@page[^{]*\{[^}]*\bsize\s*:/i.test(meta.css);
+		const page = setsSize ? pageFromCss(meta.css) : undefined;
+		return checkPageBackgrounds(meta.css, data.template.mediaPdfs, page);
+	});
 	function backgroundWarningText(w: BackgroundWarning): string {
 		switch (w.code) {
 			case 'syntax':
-				return m.tpl_bg_issue_syntax({ value: w.value });
+				return m.tpl_bg_issue_syntax({ property: w.property, value: w.value });
 			case 'not_found':
 				return m.tpl_bg_issue_not_found({ name: w.name });
 			case 'page':
 				return m.tpl_bg_issue_page({ name: w.name, page: w.page, count: w.pages });
+			case 'size':
+				return m.tpl_bg_issue_size({ name: w.name, size: w.size, pageSize: w.pageSize });
 		}
 	}
 	let previewing = $state(false);
@@ -697,6 +709,9 @@
 			</p>
 			<p class="text-xs text-muted-foreground">
 				{m.tpl_styles_background_hint({ example: '--page-background: media("Letterhead");' })}
+			</p>
+			<p class="text-xs text-muted-foreground">
+				{m.tpl_styles_background_options_hint()}
 			</p>
 		{:else if tab === 'links'}
 			<div class="grid max-w-2xl content-start gap-6">

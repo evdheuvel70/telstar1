@@ -14,15 +14,29 @@ export type PdfResult =
 /**
  * A PDF laid behind the printed pages (stationery, see src/lib/server/page-backgrounds.ts):
  * `pages` is a page selection such as "1", "2-", "even" or "odd,!1"; "" means all pages.
+ * `size` auto places it at actual size, fit scales it to fit the page; `position` is the pdfcpu
+ * anchor (c, tl, tc, ...) for a background that doesn't fill the page.
  */
-export type PageBackground = { pdf: Uint8Array; pages: string; fileName: string };
+export type PageBackground = {
+	pdf: Uint8Array;
+	pages: string;
+	size: 'auto' | 'fit';
+	position: string;
+	fileName: string;
+};
 
 /**
- * pdfcpu watermark options (Gotenberg passes them on): fit the background to the page, centred,
- * not rotated, fully opaque. Watermarks go behind the page content and are tagged as artifacts,
- * so they don't get in the way of accessible (tagged) PDFs.
+ * pdfcpu watermark options (Gotenberg passes them on): anchored at `position`, not rotated,
+ * fully opaque, at actual size ("1 abs") or fitted to the page ("1 rel"). Watermarks go behind the page content
+ * and are tagged as artifacts, so they don't get in the way of accessible (tagged) PDFs.
  */
-const BACKGROUND_OPTIONS = JSON.stringify({ scale: '1 rel', rot: '0', pos: 'c', opacity: '1' });
+const backgroundOptions = (bg: PageBackground) =>
+	JSON.stringify({
+		scale: bg.size === 'fit' ? '1 rel' : '1 abs',
+		rot: '0',
+		pos: bg.position,
+		opacity: '1'
+	});
 
 /**
  * Backgrounds use Gotenberg's watermark fields, repeated once per background, which needs
@@ -37,7 +51,7 @@ export async function htmlToPdf(
 	for (const bg of backgrounds) {
 		form.append('watermarkSource', 'pdf');
 		form.append('watermarkPages', bg.pages);
-		form.append('watermarkOptions', BACKGROUND_OPTIONS);
+		form.append('watermarkOptions', backgroundOptions(bg));
 		form.append(
 			'watermark',
 			new Blob([bg.pdf as BlobPart], { type: 'application/pdf' }),

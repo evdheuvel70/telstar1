@@ -64,6 +64,12 @@
 						m.med_pdf_size({ width: mm(pdfInfo.widthMm), height: mm(pdfInfo.heightMm) })
 					]
 				: null,
+			pdfInfo?.trimWidthMm && pdfInfo.trimHeightMm
+				? [
+						m.med_info_trim_size(),
+						m.med_pdf_size({ width: mm(pdfInfo.trimWidthMm), height: mm(pdfInfo.trimHeightMm) })
+					]
+				: null,
 			[m.med_info_size(), formatFileSize(data.version.fileSize, getLocale())],
 			[m.med_info_version(), `v${data.version.versionNo}`],
 			[
@@ -173,6 +179,9 @@
 						class="h-[70vh] w-full"
 					></iframe>
 				</Card.Root>
+				{#if pdfInfo?.trimWidthMm}
+					<p class="text-xs text-muted-foreground">{m.med_pdf_trim_note()}</p>
+				{/if}
 				<p class="text-xs text-muted-foreground">
 					{m.med_pdf_background_hint({
 						example: `--page-background: media("${data.item.name}");`

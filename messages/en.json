@@ -1110,7 +1110,7 @@
 	"med_info_pages": "Pages",
 	"med_info_page_size": "Page size",
 	"med_pdf_background_hint": "Use this PDF as a page background in PDF output with {example} in a template's @page rule.",
-	"tpl_styles_background_hint": "Page backgrounds for PDF output: put a media library PDF behind the pages with {example} in an @page rule. Use @page :first for the first page, :left and :right for even and odd pages, media(\"Name\", 2) for another page of the PDF, and none for no background. The PDF preview shows them; the Design preview doesn't.",
+	"tpl_styles_background_hint": "Page backgrounds (virtual stationery) for PDF output: put a media library PDF behind the pages with {example} in an @page rule. Use @page :first for the first page, :left and :right for even and odd pages, media(\"Name\", 2) for another page of the PDF, and none for no background. Download PDF shows them; the Design preview doesn't.",
 	"tpl_bg_issues_title": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],
@@ -1122,7 +1122,7 @@
 		}
 	],
 	"tpl_bg_issues_tab": "Problems with the page backgrounds",
-	"tpl_bg_issue_syntax": "\"{value}\" is not a page background. Use media(\"Name\"), media(\"Name\", 2) or none.",
+	"tpl_bg_issue_syntax": "{property}: \"{value}\" can't be read. See the page background notes below.",
 	"tpl_bg_issue_not_found": "There is no PDF called \"{name}\" in the media library.",
 	"tpl_bg_issue_not_pdf": "\"{name}\" in the media library is not a PDF. Page backgrounds must be PDF files.",
 	"tpl_bg_issue_page": [
@@ -1139,5 +1139,9 @@
 				"countPlural=other": "\"{name}\" has only {count} pages, so it has no page {page}."
 			}
 		}
-	]
+	],
+	"tpl_bg_issue_size": "\"{name}\" is {size} after trimming, but the page is {pageSize}. Use the right stationery, or --page-background-size: fit to scale it.",
+	"tpl_styles_background_options_hint": "The background is cut to the PDF's trim box, so bleed and crop marks fall away, and placed at actual size. For a PDF without a trim box, cut off its bleed with --page-background-trim: 3mm (1 to 4 values, like margin). --page-background-size: fit scales it to the page; --page-background-position: top left (or center, bottom right, ...) places one that doesn't fill the page.",
+	"med_info_trim_size": "Trim size",
+	"med_pdf_trim_note": "Bleed and crop marks outside the trim size are cut off when this PDF is a page background."
 }
