@@ -1095,5 +1095,16 @@
 	"fill_documents_count": "Documenten: {count}",
 	"fill_record_error": "De ontvanger kan niet worden geladen.",
 	"fill_tab_fields": "Velden",
-	"fill_tab_problem": "Vraagt aandacht"
+	"fill_tab_problem": "Vraagt aandacht",
+	"help_button": "Help",
+	"help_title": "Help",
+	"help_description": "Hoe je Telstar1 gebruikt, en het naslagwerk voor sjabloonontwerpers.",
+	"help_open_page": "Openen als pagina",
+	"help_all_topics": "Alle helponderwerpen",
+	"help_loading": "Help laden…",
+	"help_failed": "De helppagina kon niet worden geladen. Probeer het opnieuw.",
+	"help_group_communications": "Communicatie maken",
+	"help_group_management": "Inhoud beheren",
+	"help_group_designer": "Naslag voor ontwerpers",
+	"help_group_settings": "Systeeminstellingen"
 }

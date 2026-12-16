@@ -1095,5 +1095,16 @@
 	"fill_documents_count": "Documents: {count}",
 	"fill_record_error": "The recipient could not be loaded.",
 	"fill_tab_fields": "Fields",
-	"fill_tab_problem": "Needs attention"
+	"fill_tab_problem": "Needs attention",
+	"help_button": "Help",
+	"help_title": "Help",
+	"help_description": "How to use Telstar1, and the reference for template designers.",
+	"help_open_page": "Open as page",
+	"help_all_topics": "All help topics",
+	"help_loading": "Loading help…",
+	"help_failed": "The help page could not be loaded. Please try again.",
+	"help_group_communications": "Creating communications",
+	"help_group_management": "Managing content",
+	"help_group_designer": "Designer reference",
+	"help_group_settings": "System settings"
 }
